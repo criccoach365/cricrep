@@ -3,6 +3,7 @@ import { router } from "expo-router";
 import * as Haptics from "expo-haptics";
 import React, { useState } from "react";
 import {
+  Alert,
   Platform,
   Pressable,
   ScrollView,
@@ -12,43 +13,117 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import colors from "@/constants/colors";
+import { useAdmin, type AdminRole } from "@/contexts/AdminContext";
 import { useOnboarding } from "@/contexts/OnboardingContext";
-import type { ApplicationStatus } from "@/contexts/OnboardingContext";
 
 const C = colors.light;
 
-const STATUS_CONFIG: Record<ApplicationStatus, { label: string; color: string; bg: string; icon: string }> = {
-  pending: { label: "Pending Review", color: "#92400E", bg: "#FFFBEB", icon: "time-outline" },
-  approved: { label: "Approved", color: C.primary, bg: "#EDF7F1", icon: "checkmark-circle-outline" },
-  rejected: { label: "Rejected", color: C.error, bg: "#FEF2F2", icon: "close-circle-outline" },
-  changes_required: { label: "Changes Required", color: "#0284C7", bg: "#E0F2FE", icon: "refresh-circle-outline" },
-  draft: { label: "Draft", color: C.textMuted, bg: C.backgroundSecondary, icon: "document-outline" },
+const ROLE_CONFIG: Record<AdminRole, { label: string; color: string; bg: string }> = {
+  super_admin: { label: "Super Admin", color: "#7C3AED", bg: "#F3E8FF" },
+  admin: { label: "Admin", color: C.navy, bg: "#E0E7FF" },
+  employee: { label: "Employee", color: "#0284C7", bg: "#E0F2FE" },
 };
 
-const FILTER_TABS: { key: ApplicationStatus | "all"; label: string }[] = [
-  { key: "all", label: "All" },
-  { key: "pending", label: "Pending" },
-  { key: "approved", label: "Approved" },
-  { key: "rejected", label: "Rejected" },
-  { key: "changes_required", label: "Changes" },
+type NavTile = {
+  id: string;
+  icon: string;
+  title: string;
+  subtitle: string;
+  color: string;
+  bg: string;
+  route: string;
+  requiresPermission?: keyof ReturnType<typeof useAdmin>["permissions"];
+};
+
+const NAV_TILES: NavTile[] = [
+  {
+    id: "finance",
+    icon: "bar-chart-outline",
+    title: "Finance",
+    subtitle: "Revenue, payouts & reports",
+    color: "#059669",
+    bg: "#ECFDF5",
+    route: "/admin/finance",
+    requiresPermission: "viewFinance",
+  },
+  {
+    id: "operations",
+    icon: "analytics-outline",
+    title: "Operations",
+    subtitle: "Coaches, users & bookings",
+    color: "#0284C7",
+    bg: "#E0F2FE",
+    route: "/admin/operations",
+  },
+  {
+    id: "coaches",
+    icon: "people-outline",
+    title: "Coach Queue",
+    subtitle: "Applications & approvals",
+    color: "#92400E",
+    bg: "#FFFBEB",
+    route: "/admin/coaches",
+  },
+  {
+    id: "users",
+    icon: "person-circle-outline",
+    title: "Users",
+    subtitle: "Search & manage users",
+    color: "#7C3AED",
+    bg: "#F3E8FF",
+    route: "/admin/users",
+    requiresPermission: "manageUsers",
+  },
+  {
+    id: "support",
+    icon: "chatbubble-ellipses-outline",
+    title: "Support",
+    subtitle: "Tickets & customer issues",
+    color: "#DC2626",
+    bg: "#FEF2F2",
+    route: "/admin/support",
+    requiresPermission: "viewSupport",
+  },
 ];
 
-export default function AdminDashboard() {
+export default function AdminHome() {
   const insets = useSafeAreaInsets();
+  const { adminRole, setAdminRole, permissions, transactions, payouts, tickets } = useAdmin();
   const { pendingApplications } = useOnboarding();
-  const [activeFilter, setActiveFilter] = useState<ApplicationStatus | "all">("all");
+  const [showRolePicker, setShowRolePicker] = useState(false);
   const topPad = Platform.OS === "web" ? 67 : insets.top;
 
-  const filtered =
-    activeFilter === "all"
-      ? pendingApplications
-      : pendingApplications.filter((a) => a.status === activeFilter);
+  const rc = ROLE_CONFIG[adminRole];
 
-  const counts = {
-    pending: pendingApplications.filter((a) => a.status === "pending").length,
-    approved: pendingApplications.filter((a) => a.status === "approved").length,
-    rejected: pendingApplications.filter((a) => a.status === "rejected").length,
-    changes_required: pendingApplications.filter((a) => a.status === "changes_required").length,
+  const todayStr = "2026-03-22";
+  const todayTx = transactions.filter((t) => t.timestamp.startsWith(todayStr));
+  const todayRevenue = todayTx.filter((t) => t.paymentStatus === "paid").reduce((s, t) => s + t.platformFee, 0);
+  const pendingCoaches = pendingApplications.filter((a) => a.status === "pending").length;
+  const openTickets = tickets.filter((t) => t.status === "open" || t.status === "in_progress").length;
+  const pendingPayouts = payouts.filter((p) => p.payoutStatus === "pending").reduce((s, p) => s + p.netPayout, 0);
+
+  const handleRoleChange = (role: AdminRole) => {
+    Alert.alert(
+      "Switch Role",
+      `Switch to ${ROLE_CONFIG[role].label} mode?\n\nThis simulates RBAC access control.`,
+      [
+        { text: "Cancel", style: "cancel" },
+        { text: "Switch", onPress: async () => { await setAdminRole(role); setShowRolePicker(false); Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success); } },
+      ]
+    );
+  };
+
+  const navigateTo = (tile: NavTile) => {
+    Haptics.selectionAsync();
+    if (tile.requiresPermission && !permissions[tile.requiresPermission]) {
+      Alert.alert("Access Restricted", `Your role (${ROLE_CONFIG[adminRole].label}) doesn't have permission to access this section.`);
+      return;
+    }
+    if (tile.id === "coaches") {
+      router.push("/admin/coaches" as any);
+    } else {
+      router.push(tile.route as any);
+    }
   };
 
   return (
@@ -61,138 +136,149 @@ export default function AdminDashboard() {
         <View style={[styles.header, { paddingTop: topPad + 12 }]}>
           <View>
             <Text style={styles.headerTitle}>Admin Dashboard</Text>
-            <Text style={styles.headerSub}>Coach Application Queue</Text>
+            <Text style={styles.headerSub}>CricCoach Control Panel</Text>
           </View>
-          <View style={styles.adminBadge}>
-            <Ionicons name="shield-checkmark" size={14} color="#fff" />
-            <Text style={styles.adminBadgeText}>Admin</Text>
-          </View>
+          <Pressable
+            style={[styles.roleBadge, { backgroundColor: rc.bg }]}
+            onPress={() => { setShowRolePicker(!showRolePicker); Haptics.selectionAsync(); }}
+          >
+            <Ionicons name="shield-checkmark" size={14} color={rc.color} />
+            <Text style={[styles.roleBadgeText, { color: rc.color }]}>{rc.label}</Text>
+            <Ionicons name="chevron-down" size={12} color={rc.color} />
+          </Pressable>
         </View>
 
-        {/* Stats Row */}
-        <View style={styles.statsGrid}>
-          <View style={[styles.statCard, { backgroundColor: "#FFFBEB" }]}>
-            <Text style={[styles.statNum, { color: "#92400E" }]}>{counts.pending}</Text>
-            <Text style={styles.statLabel}>Pending</Text>
-          </View>
-          <View style={[styles.statCard, { backgroundColor: "#EDF7F1" }]}>
-            <Text style={[styles.statNum, { color: C.primary }]}>{counts.approved}</Text>
-            <Text style={styles.statLabel}>Approved</Text>
-          </View>
-          <View style={[styles.statCard, { backgroundColor: "#FEF2F2" }]}>
-            <Text style={[styles.statNum, { color: C.error }]}>{counts.rejected}</Text>
-            <Text style={styles.statLabel}>Rejected</Text>
-          </View>
-          <View style={[styles.statCard, { backgroundColor: "#E0F2FE" }]}>
-            <Text style={[styles.statNum, { color: "#0284C7" }]}>{counts.changes_required}</Text>
-            <Text style={styles.statLabel}>Changes</Text>
-          </View>
-        </View>
-
-        {/* Filter Tabs */}
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.filterRow}
-        >
-          {FILTER_TABS.map((tab) => (
-            <Pressable
-              key={tab.key}
-              style={[styles.filterTab, activeFilter === tab.key && styles.filterTabActive]}
-              onPress={() => { setActiveFilter(tab.key); Haptics.selectionAsync(); }}
-            >
-              <Text style={[styles.filterTabText, activeFilter === tab.key && styles.filterTabTextActive]}>
-                {tab.label}
-              </Text>
-            </Pressable>
-          ))}
-        </ScrollView>
-
-        {/* Applications List */}
-        <View style={styles.listContainer}>
-          {filtered.length === 0 ? (
-            <View style={styles.emptyState}>
-              <Ionicons name="folder-open-outline" size={48} color={C.border} />
-              <Text style={styles.emptyTitle}>No applications</Text>
-              <Text style={styles.emptySubtitle}>No applications in this category</Text>
-            </View>
-          ) : (
-            filtered.map((app) => {
-              const sc = STATUS_CONFIG[app.status];
+        {/* Role Picker */}
+        {showRolePicker && (
+          <View style={styles.rolePickerPanel}>
+            <Text style={styles.rolePickerTitle}>Switch Role (Demo)</Text>
+            {(["super_admin", "admin", "employee"] as AdminRole[]).map((role) => {
+              const rrc = ROLE_CONFIG[role];
               return (
                 <Pressable
-                  key={app.id}
-                  style={({ pressed }) => [styles.appCard, pressed && { opacity: 0.85 }]}
-                  onPress={() => {
-                    Haptics.selectionAsync();
-                    router.push({ pathname: "/admin/review/[id]", params: { id: app.id } });
-                  }}
+                  key={role}
+                  style={[styles.roleOption, adminRole === role && { backgroundColor: rrc.bg }]}
+                  onPress={() => handleRoleChange(role)}
                 >
-                  <View style={styles.appCardTop}>
-                    <View style={styles.appAvatar}>
-                      <Text style={styles.appAvatarText}>{app.name[0]}</Text>
-                    </View>
-                    <View style={styles.appInfo}>
-                      <Text style={styles.appName}>{app.name}</Text>
-                      <Text style={styles.appMeta}>
-                        {app.city}, {app.country} · {app.yearsExperience}y exp
-                      </Text>
-                      <Text style={styles.appRole}>
-                        {app.playingRole} · {app.highestLevel} level
-                      </Text>
-                    </View>
-                    <View style={[styles.statusBadge, { backgroundColor: sc.bg }]}>
-                      <Ionicons name={sc.icon as any} size={13} color={sc.color} />
-                      <Text style={[styles.statusText, { color: sc.color }]}>{sc.label}</Text>
-                    </View>
+                  <View style={[styles.roleOptionDot, { backgroundColor: rrc.color }]} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.roleOptionLabel, adminRole === role && { color: rrc.color }]}>{rrc.label}</Text>
+                    <Text style={styles.roleOptionDesc}>
+                      {role === "super_admin" ? "Full access — all features" : role === "admin" ? "Most access — no admin management" : "Limited — users & support only"}
+                    </Text>
                   </View>
-
-                  <View style={styles.appCardMeta}>
-                    <View style={styles.certRow}>
-                      {app.certifications.map((c) => (
-                        <View key={c} style={styles.certChip}>
-                          <Text style={styles.certChipText}>{c}</Text>
-                        </View>
-                      ))}
-                    </View>
-                    <View style={styles.docsRow}>
-                      <DocsIndicator label="Photo" ok={app.hasProfilePhoto} />
-                      <DocsIndicator label="ID" ok={app.hasIdProof} />
-                      <DocsIndicator label="Cert" ok={app.hasCertificates} />
-                      <DocsIndicator label="Video" ok={app.hasActionVideos} />
-                    </View>
-                  </View>
-
-                  <View style={styles.appCardFooter}>
-                    <View style={styles.submittedRow}>
-                      <Ionicons name="calendar-outline" size={12} color={C.textMuted} />
-                      <Text style={styles.submittedText}>Submitted {app.submittedAt}</Text>
-                    </View>
-                    {app.adminNote && (
-                      <Text style={styles.adminNotePreview} numberOfLines={1}>
-                        Note: {app.adminNote}
-                      </Text>
-                    )}
-                    <View style={styles.reviewBtn}>
-                      <Text style={styles.reviewBtnText}>Review</Text>
-                      <Ionicons name="arrow-forward" size={13} color={C.primary} />
-                    </View>
-                  </View>
+                  {adminRole === role && <Ionicons name="checkmark-circle" size={18} color={rrc.color} />}
                 </Pressable>
               );
-            })
+            })}
+          </View>
+        )}
+
+        {/* Today's Quick Stats */}
+        <Text style={styles.sectionLabel}>Today's Overview</Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.statsRow}>
+          {permissions.viewFinance && (
+            <View style={[styles.statCard, { backgroundColor: "#ECFDF5" }]}>
+              <Ionicons name="trending-up" size={18} color="#059669" />
+              <Text style={[styles.statNum, { color: "#059669" }]}>₹{todayRevenue.toLocaleString("en-IN")}</Text>
+              <Text style={styles.statLabel}>Revenue Today</Text>
+            </View>
           )}
+          <View style={[styles.statCard, { backgroundColor: "#FFFBEB" }]}>
+            <Ionicons name="hourglass-outline" size={18} color="#92400E" />
+            <Text style={[styles.statNum, { color: "#92400E" }]}>{pendingCoaches}</Text>
+            <Text style={styles.statLabel}>Coach Pending</Text>
+          </View>
+          <View style={[styles.statCard, { backgroundColor: "#FEF2F2" }]}>
+            <Ionicons name="chatbubble-outline" size={18} color="#DC2626" />
+            <Text style={[styles.statNum, { color: "#DC2626" }]}>{openTickets}</Text>
+            <Text style={styles.statLabel}>Open Tickets</Text>
+          </View>
+          {permissions.viewPayouts && (
+            <View style={[styles.statCard, { backgroundColor: "#F0FDF4" }]}>
+              <Ionicons name="wallet-outline" size={18} color={C.primary} />
+              <Text style={[styles.statNum, { color: C.primary }]}>₹{Math.round(pendingPayouts / 1000)}K</Text>
+              <Text style={styles.statLabel}>Payouts Due</Text>
+            </View>
+          )}
+        </ScrollView>
+
+        {/* Navigation Tiles */}
+        <Text style={styles.sectionLabel}>Sections</Text>
+        <View style={styles.tilesGrid}>
+          {NAV_TILES.map((tile) => {
+            const locked = tile.requiresPermission && !permissions[tile.requiresPermission];
+            return (
+              <Pressable
+                key={tile.id}
+                style={({ pressed }) => [styles.tile, pressed && { opacity: 0.8 }, locked && styles.tileLocked]}
+                onPress={() => navigateTo(tile)}
+              >
+                <View style={[styles.tileIconBox, { backgroundColor: locked ? "#F1F5F9" : tile.bg }]}>
+                  <Ionicons name={tile.icon as any} size={26} color={locked ? C.border : tile.color} />
+                  {locked && (
+                    <View style={styles.lockOverlay}>
+                      <Ionicons name="lock-closed" size={12} color={C.textMuted} />
+                    </View>
+                  )}
+                </View>
+                <Text style={[styles.tileTitle, locked && { color: C.textMuted }]}>{tile.title}</Text>
+                <Text style={styles.tileSub} numberOfLines={2}>{locked ? "No access" : tile.subtitle}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        {/* Recent Transactions */}
+        {permissions.viewFinance && (
+          <>
+            <View style={styles.sectionHeader}>
+              <Text style={styles.sectionLabel}>Recent Transactions</Text>
+              <Pressable onPress={() => { Haptics.selectionAsync(); router.push("/admin/finance" as any); }}>
+                <Text style={styles.seeAll}>See All</Text>
+              </Pressable>
+            </View>
+            <View style={styles.txList}>
+              {transactions.slice(0, 4).map((tx) => (
+                <View key={tx.id} style={styles.txRow}>
+                  <View style={[styles.txIcon, { backgroundColor: tx.paymentStatus === "paid" ? "#ECFDF5" : tx.paymentStatus === "refunded" ? "#FEF9C3" : "#FEF2F2" }]}>
+                    <Ionicons
+                      name={tx.paymentStatus === "paid" ? "checkmark-circle" : tx.paymentStatus === "refunded" ? "return-down-back" : "close-circle"}
+                      size={18}
+                      color={tx.paymentStatus === "paid" ? "#059669" : tx.paymentStatus === "refunded" ? "#CA8A04" : "#DC2626"}
+                    />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.txName} numberOfLines={1}>{tx.userName} → {tx.coachName}</Text>
+                    <Text style={styles.txMeta}>{tx.paymentMethod} · {tx.specialty} · {tx.country}</Text>
+                  </View>
+                  <View style={{ alignItems: "flex-end" }}>
+                    <Text style={styles.txAmount}>
+                      {tx.country === "India" ? "₹" : "A$"}{tx.totalAmount.toLocaleString()}
+                    </Text>
+                    <Text style={[styles.txStatus, { color: tx.paymentStatus === "paid" ? "#059669" : tx.paymentStatus === "refunded" ? "#CA8A04" : "#DC2626" }]}>
+                      {tx.paymentStatus}
+                    </Text>
+                  </View>
+                </View>
+              ))}
+            </View>
+          </>
+        )}
+
+        {/* RBAC Permissions Summary */}
+        <View style={styles.permissionsCard}>
+          <Text style={styles.permissionsTitle}>Your Permissions ({rc.label})</Text>
+          {Object.entries(permissions).map(([key, val]) => (
+            <View key={key} style={styles.permRow}>
+              <Ionicons name={val ? "checkmark-circle" : "close-circle"} size={14} color={val ? "#059669" : "#DC2626"} />
+              <Text style={[styles.permLabel, { color: val ? C.text : C.textMuted }]}>
+                {key.replace(/([A-Z])/g, " $1").replace(/^./, s => s.toUpperCase())}
+              </Text>
+            </View>
+          ))}
         </View>
       </ScrollView>
-    </View>
-  );
-}
-
-function DocsIndicator({ label, ok }: { label: string; ok: boolean }) {
-  return (
-    <View style={[styles.docChip, { backgroundColor: ok ? "#EDF7F1" : "#FEF2F2" }]}>
-      <Ionicons name={ok ? "checkmark" : "close"} size={10} color={ok ? C.primary : C.error} />
-      <Text style={[styles.docChipText, { color: ok ? C.primary : C.error }]}>{label}</Text>
     </View>
   );
 }
@@ -208,104 +294,129 @@ const styles = StyleSheet.create({
   },
   headerTitle: { fontSize: 26, fontFamily: "Inter_700Bold", color: C.text },
   headerSub: { fontSize: 13, fontFamily: "Inter_400Regular", color: C.textMuted, marginTop: 2 },
-  adminBadge: {
+  roleBadge: {
     flexDirection: "row",
     alignItems: "center",
     gap: 5,
-    backgroundColor: C.navy,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-  },
-  adminBadgeText: { fontSize: 13, fontFamily: "Inter_700Bold", color: "#fff" },
-  statsGrid: {
-    flexDirection: "row",
-    paddingHorizontal: 20,
-    gap: 10,
-    marginBottom: 16,
-  },
-  statCard: {
-    flex: 1,
-    borderRadius: 12,
-    paddingVertical: 14,
-    alignItems: "center",
-    gap: 4,
-  },
-  statNum: { fontSize: 22, fontFamily: "Inter_700Bold" },
-  statLabel: { fontSize: 11, fontFamily: "Inter_500Medium", color: C.textMuted },
-  filterRow: { paddingHorizontal: 20, gap: 8, marginBottom: 16 },
-  filterTab: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
     borderRadius: 20,
-    backgroundColor: C.backgroundSecondary,
-    borderWidth: 1,
-    borderColor: "transparent",
+    paddingHorizontal: 12,
+    paddingVertical: 8,
   },
-  filterTabActive: { backgroundColor: "#EDF7F1", borderColor: C.primary },
-  filterTabText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: C.textMuted },
-  filterTabTextActive: { color: C.primary },
-  listContainer: { paddingHorizontal: 20, gap: 12 },
-  emptyState: { alignItems: "center", paddingVertical: 60, gap: 10 },
-  emptyTitle: { fontSize: 18, fontFamily: "Inter_700Bold", color: C.textSecondary },
-  emptySubtitle: { fontSize: 14, fontFamily: "Inter_400Regular", color: C.textMuted },
-  appCard: {
+  roleBadgeText: { fontSize: 13, fontFamily: "Inter_700Bold" },
+  rolePickerPanel: {
+    marginHorizontal: 20,
+    marginBottom: 16,
     backgroundColor: C.backgroundCard,
     borderRadius: 16,
     padding: 16,
+    gap: 4,
+    shadowColor: C.navy,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 12,
+    elevation: 4,
+  },
+  rolePickerTitle: { fontSize: 13, fontFamily: "Inter_700Bold", color: C.textMuted, marginBottom: 8 },
+  roleOption: {
+    flexDirection: "row",
+    alignItems: "center",
     gap: 12,
+    padding: 12,
+    borderRadius: 12,
+  },
+  roleOptionDot: { width: 10, height: 10, borderRadius: 5 },
+  roleOptionLabel: { fontSize: 15, fontFamily: "Inter_700Bold", color: C.text },
+  roleOptionDesc: { fontSize: 12, fontFamily: "Inter_400Regular", color: C.textMuted, marginTop: 2 },
+  sectionLabel: {
+    fontSize: 16,
+    fontFamily: "Inter_700Bold",
+    color: C.text,
+    paddingHorizontal: 20,
+    marginBottom: 12,
+    marginTop: 4,
+  },
+  sectionHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingRight: 20,
+  },
+  seeAll: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: C.primary },
+  statsRow: { paddingHorizontal: 20, gap: 12, marginBottom: 20 },
+  statCard: {
+    borderRadius: 16,
+    padding: 16,
+    alignItems: "center",
+    gap: 6,
+    minWidth: 110,
+  },
+  statNum: { fontSize: 22, fontFamily: "Inter_700Bold" },
+  statLabel: { fontSize: 11, fontFamily: "Inter_500Medium", color: C.textMuted, textAlign: "center" },
+  tilesGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    paddingHorizontal: 20,
+    gap: 12,
+    marginBottom: 24,
+  },
+  tile: {
+    width: "47%",
+    backgroundColor: C.backgroundCard,
+    borderRadius: 16,
+    padding: 16,
+    gap: 8,
     shadowColor: C.navy,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.07,
     shadowRadius: 8,
-    elevation: 3,
-    marginBottom: 4,
+    elevation: 2,
   },
-  appCardTop: { flexDirection: "row", gap: 12, alignItems: "flex-start" },
-  appAvatar: {
+  tileLocked: { opacity: 0.7 },
+  tileIconBox: {
     width: 50,
     height: 50,
-    borderRadius: 25,
-    backgroundColor: C.primary,
+    borderRadius: 14,
     alignItems: "center",
     justifyContent: "center",
   },
-  appAvatarText: { fontSize: 20, fontFamily: "Inter_700Bold", color: "#fff" },
-  appInfo: { flex: 1, gap: 3 },
-  appName: { fontSize: 16, fontFamily: "Inter_700Bold", color: C.text },
-  appMeta: { fontSize: 12, fontFamily: "Inter_400Regular", color: C.textMuted },
-  appRole: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: C.primary },
-  statusBadge: {
+  lockOverlay: {
+    position: "absolute",
+    bottom: -2,
+    right: -2,
+    backgroundColor: C.backgroundCard,
     borderRadius: 8,
-    paddingHorizontal: 8,
-    paddingVertical: 5,
-    alignItems: "center",
-    gap: 3,
+    padding: 2,
   },
-  statusText: { fontSize: 10, fontFamily: "Inter_700Bold" },
-  appCardMeta: { gap: 8 },
-  certRow: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
-  certChip: {
-    backgroundColor: "#FFF8E7",
-    borderRadius: 6,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-  },
-  certChipText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "#92400E" },
-  docsRow: { flexDirection: "row", gap: 6 },
-  docChip: {
+  tileTitle: { fontSize: 15, fontFamily: "Inter_700Bold", color: C.text },
+  tileSub: { fontSize: 12, fontFamily: "Inter_400Regular", color: C.textMuted, lineHeight: 16 },
+  txList: { paddingHorizontal: 20, gap: 12, marginBottom: 20 },
+  txRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 3,
-    borderRadius: 6,
-    paddingHorizontal: 7,
-    paddingVertical: 3,
+    gap: 12,
+    backgroundColor: C.backgroundCard,
+    borderRadius: 14,
+    padding: 12,
+    shadowColor: C.navy,
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 4,
+    elevation: 1,
   },
-  docChipText: { fontSize: 10, fontFamily: "Inter_600SemiBold" },
-  appCardFooter: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
-  submittedRow: { flexDirection: "row", alignItems: "center", gap: 4 },
-  submittedText: { fontSize: 12, fontFamily: "Inter_400Regular", color: C.textMuted },
-  adminNotePreview: { flex: 1, fontSize: 11, fontFamily: "Inter_400Regular", color: C.textMuted, fontStyle: "italic" },
-  reviewBtn: { flexDirection: "row", alignItems: "center", gap: 4 },
-  reviewBtnText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: C.primary },
+  txIcon: { width: 38, height: 38, borderRadius: 10, alignItems: "center", justifyContent: "center" },
+  txName: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: C.text },
+  txMeta: { fontSize: 11, fontFamily: "Inter_400Regular", color: C.textMuted, marginTop: 2 },
+  txAmount: { fontSize: 14, fontFamily: "Inter_700Bold", color: C.text },
+  txStatus: { fontSize: 11, fontFamily: "Inter_600SemiBold", textTransform: "capitalize", marginTop: 2 },
+  permissionsCard: {
+    marginHorizontal: 20,
+    marginBottom: 8,
+    backgroundColor: C.backgroundCard,
+    borderRadius: 16,
+    padding: 16,
+    gap: 8,
+  },
+  permissionsTitle: { fontSize: 14, fontFamily: "Inter_700Bold", color: C.text, marginBottom: 4 },
+  permRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  permLabel: { fontSize: 13, fontFamily: "Inter_500Medium" },
 });

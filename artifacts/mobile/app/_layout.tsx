@@ -14,6 +14,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import colors from "@/constants/colors";
+import { AdminProvider } from "@/contexts/AdminContext";
 import { AppProvider } from "@/contexts/AppContext";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { OnboardingProvider } from "@/contexts/OnboardingContext";
@@ -83,9 +84,13 @@ function RootLayoutNav() {
       <Stack.Screen
         name="admin/index"
         options={{
-          headerShown: true,
-          title: "Admin",
-          headerBackTitle: "Profile",
+          headerShown: false,
+        }}
+      />
+      <Stack.Screen
+        name="admin/coaches"
+        options={{
+          headerShown: false,
         }}
       />
       <Stack.Screen
@@ -95,6 +100,38 @@ function RootLayoutNav() {
           title: "Review Application",
           headerBackTitle: "Queue",
         }}
+      />
+      <Stack.Screen
+        name="admin/finance"
+        options={{ headerShown: false }}
+      />
+      <Stack.Screen
+        name="admin/operations"
+        options={{ headerShown: false }}
+      />
+      <Stack.Screen
+        name="admin/coach/[id]"
+        options={{ headerShown: false }}
+      />
+      <Stack.Screen
+        name="admin/users/index"
+        options={{ headerShown: false }}
+      />
+      <Stack.Screen
+        name="admin/users/[id]"
+        options={{ headerShown: false }}
+      />
+      <Stack.Screen
+        name="admin/support/index"
+        options={{ headerShown: false }}
+      />
+      <Stack.Screen
+        name="admin/support/[id]"
+        options={{ headerShown: false }}
+      />
+      <Stack.Screen
+        name="support/new"
+        options={{ headerShown: false }}
       />
       <Stack.Screen
         name="edit-profile"
@@ -132,7 +169,9 @@ export default function RootLayout() {
             <AuthProvider>
               <AppProvider>
                 <OnboardingProvider>
-                  <RootLayoutNav />
+                  <AdminProvider>
+                    <RootLayoutNav />
+                  </AdminProvider>
                 </OnboardingProvider>
               </AppProvider>
             </AuthProvider>

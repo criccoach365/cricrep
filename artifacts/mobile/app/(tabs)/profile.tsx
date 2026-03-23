@@ -241,7 +241,7 @@ export default function ProfileScreen() {
 
       <View style={styles.menuGroup}>
         <MenuItem icon="shield-checkmark-outline" label="Privacy & Security" />
-        <MenuItem icon="help-circle-outline" label="Help & Support" border />
+        <MenuItem icon="chatbubble-ellipses-outline" label="Support Tickets" border onPress={() => router.push("/support/new" as any)} />
         <MenuItem icon="star-outline" label="Rate the App" border />
       </View>
 
