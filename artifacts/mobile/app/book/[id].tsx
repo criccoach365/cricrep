@@ -48,13 +48,6 @@ const LOCATIONS_INDIA = [
   "Local Net Practice Area",
 ];
 
-const LOCATIONS_AUS = [
-  "MCG Net Facilities, Melbourne",
-  "SCG Practice Nets, Sydney",
-  "WACA Training Ground, Perth",
-  "Adelaide Oval Nets",
-  "Local Cricket Club",
-];
 
 function getDates() {
   const dates = [];
@@ -71,7 +64,7 @@ function formatDate(date: Date) {
 }
 
 function formatDateLabel(date: Date) {
-  return date.toLocaleDateString("en-AU", {
+  return date.toLocaleDateString("en-IN", {
     weekday: "short",
     month: "short",
     day: "numeric",
@@ -100,7 +93,7 @@ export default function BookingScreen() {
   const dates = getDates();
 
   const tierInfo = coach ? TIERS[coach.tier] : null;
-  const locations = coach?.country === "India" ? LOCATIONS_INDIA : LOCATIONS_AUS;
+  const locations = LOCATIONS_INDIA;
 
   const demandLevel = useMemo(
     () => getDemandLevel(id ?? "", selectedTime, selectedDate),
@@ -114,7 +107,6 @@ export default function BookingScreen() {
             selectedTime,
             selectedDate,
             selectedLocation,
-            coach.country,
             coach.rating,
             demandLevel
           )
@@ -127,7 +119,6 @@ export default function BookingScreen() {
       coach
         ? calculatePrice(
             coach.tier,
-            coach.country,
             selectedDuration,
             multipliers,
             selectedAddOns
@@ -185,7 +176,7 @@ export default function BookingScreen() {
                 specialty: selectedSpecialty,
                 location: selectedLocation,
                 status: "upcoming",
-                basePrice: tierInfo.baseIndia > 0 ? (coach.country === "India" ? tierInfo.baseIndia : tierInfo.baseAustralia) : breakdown.tierBase,
+                basePrice: breakdown.tierBase,
                 addOnsTotal: breakdown.addOnsTotal,
                 surgeMultiplier: combinedMultiplier,
                 commission: breakdown.commission,
@@ -239,9 +230,7 @@ export default function BookingScreen() {
           <View>
             <Text style={styles.baseLabel}>Base rate</Text>
             <Text style={styles.basePriceValue}>
-              {breakdown.currencySymbol}{tierInfo.baseIndia > 0
-                ? (coach.country === "India" ? tierInfo.baseIndia : tierInfo.baseAustralia).toLocaleString()
-                : breakdown.tierBase.toLocaleString()}/hr
+              ₹{tierInfo.base.toLocaleString("en-IN")}/hr
             </Text>
           </View>
         </View>
@@ -376,9 +365,7 @@ export default function BookingScreen() {
           <Text style={styles.sectionTitle}>Location</Text>
           <View style={styles.locationsList}>
             {locations.map((loc) => {
-              const metroList = coach.country === "India"
-                ? ["Mumbai", "Delhi", "Bangalore", "Chennai", "Hyderabad", "Kolkata"]
-                : ["Sydney", "Melbourne", "Brisbane", "Perth", "Adelaide"];
+              const metroList = ["Mumbai", "Delhi", "Bangalore", "Chennai", "Hyderabad", "Kolkata"];
               const isMetro = metroList.some((c) => loc.includes(c));
               return (
                 <Pressable
@@ -393,7 +380,7 @@ export default function BookingScreen() {
                     </Text>
                     {isMetro && (
                       <View style={styles.metroChip}>
-                        <Text style={styles.metroChipText}>Metro +{coach.country === "India" ? "25" : "20"}%</Text>
+                        <Text style={styles.metroChipText}>Metro +25%</Text>
                       </View>
                     )}
                   </View>
@@ -413,7 +400,7 @@ export default function BookingScreen() {
           <View style={styles.addOnsList}>
             {ADD_ONS.map((addon) => {
               const isSelected = selectedAddOns.includes(addon.id);
-              const price = coach.country === "India" ? addon.priceIndia : addon.priceAustralia;
+              const price = addon.price;
               return (
                 <Pressable
                   key={addon.id}
@@ -519,7 +506,7 @@ export default function BookingScreen() {
 
               {selectedAddOns.map((aId) => {
                 const addon = ADD_ONS.find((a) => a.id === aId);
-                const price = addon ? (coach.country === "India" ? addon.priceIndia : addon.priceAustralia) : 0;
+                const price = addon ? addon.price : 0;
                 return addon ? (
                   <View key={aId} style={styles.breakdownRow}>
                     <Text style={styles.breakdownLabel}>{addon.label}</Text>

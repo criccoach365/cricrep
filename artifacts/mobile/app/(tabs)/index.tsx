@@ -25,7 +25,6 @@ const SPECIALTIES: CoachSpecialty[] = [
   "Batting", "Bowling", "Fielding", "Wicket Keeping", "All-round", "Fitness",
 ];
 
-const COUNTRIES: (Country | "All")[] = ["All", "India", "Australia"];
 
 export default function DiscoverScreen() {
   const insets = useSafeAreaInsets();
@@ -101,7 +100,7 @@ export default function DiscoverScreen() {
         <View style={[styles.header, { paddingTop: topPad + 12 }]}>
           <View>
             <Text style={styles.greeting}>Find Your Coach</Text>
-            <Text style={styles.subtitle}>Book top cricket coaches in India & Australia</Text>
+            <Text style={styles.subtitle}>Book top cricket coaches across India</Text>
           </View>
           <Pressable
             style={styles.filterToggle}
@@ -225,9 +224,7 @@ export default function DiscoverScreen() {
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.horizontalList}>
               {topRated.map((coach) => {
                 const tierInfo = TIERS[coach.tier];
-                const basePriceLabel = coach.country === "India"
-                  ? `₹${tierInfo.baseIndia.toLocaleString()}`
-                  : `A$${tierInfo.baseAustralia}`;
+                const basePriceLabel = `₹${tierInfo.base.toLocaleString("en-IN")}`;
                 return (
                   <Pressable
                     key={coach.id}

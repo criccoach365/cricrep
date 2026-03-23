@@ -16,9 +16,24 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import colors from "@/constants/colors";
 import { useAuth } from "@/contexts/AuthContext";
-import type { Country } from "@/contexts/AppContext";
+import type { UserRole } from "@/contexts/AuthContext";
 
 const C = colors.light;
+
+const ROLES: { id: UserRole; label: string; icon: string; desc: string }[] = [
+  {
+    id: "student",
+    label: "Student",
+    icon: "school-outline",
+    desc: "Book sessions & improve your game",
+  },
+  {
+    id: "coach",
+    label: "Coach",
+    icon: "trophy-outline",
+    desc: "Offer coaching & earn on your schedule",
+  },
+];
 
 export default function SignUpScreen() {
   const insets = useSafeAreaInsets();
@@ -26,13 +41,13 @@ export default function SignUpScreen() {
   const topPad = Platform.OS === "web" ? 60 : insets.top;
   const bottomPad = Platform.OS === "web" ? 40 : insets.bottom;
 
+  const [role, setRole] = useState<UserRole>("student");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
+  const [city, setCity] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [country, setCountry] = useState<Country>("India");
-  const [city, setCity] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -40,21 +55,33 @@ export default function SignUpScreen() {
     if (!name.trim()) { Alert.alert("Required", "Please enter your full name."); return; }
     if (!email.trim()) { Alert.alert("Required", "Please enter your email address."); return; }
     if (!phone.trim()) { Alert.alert("Required", "Please enter your phone number."); return; }
+    if (!city.trim()) { Alert.alert("Required", "Please enter your city."); return; }
     if (!password) { Alert.alert("Required", "Please create a password."); return; }
     if (password.length < 6) { Alert.alert("Weak Password", "Password must be at least 6 characters."); return; }
     if (password !== confirmPassword) { Alert.alert("Mismatch", "Passwords do not match."); return; }
-    if (!city.trim()) { Alert.alert("Required", "Please enter your city."); return; }
 
     setIsSubmitting(true);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
 
-    const result = await signUp({ name: name.trim(), email: email.trim(), password, phone: phone.trim(), country, city: city.trim() });
+    const result = await signUp({
+      name: name.trim(),
+      email: email.trim(),
+      password,
+      phone: phone.trim(),
+      country: "India",
+      city: city.trim(),
+      role,
+    });
 
     setIsSubmitting(false);
 
     if (result.success) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      router.replace("/(tabs)");
+      if (role === "coach") {
+        router.replace("/coach-onboarding");
+      } else {
+        router.replace("/(tabs)");
+      }
     } else {
       Alert.alert("Error", result.error || "Failed to create account.");
     }
@@ -81,10 +108,49 @@ export default function SignUpScreen() {
             <MaterialCommunityIcons name="cricket" size={28} color="#fff" />
           </View>
           <Text style={styles.title}>Create Account</Text>
-          <Text style={styles.subtitle}>Join CricCoach and start booking sessions</Text>
+          <Text style={styles.subtitle}>Join CricCoach and start your journey</Text>
         </View>
 
         <View style={styles.form}>
+          <View style={styles.fieldGroup}>
+            <Text style={styles.fieldLabel}>I am a...</Text>
+            <View style={styles.roleRow}>
+              {ROLES.map((r) => {
+                const active = role === r.id;
+                return (
+                  <Pressable
+                    key={r.id}
+                    style={[styles.roleCard, active && styles.roleCardActive]}
+                    onPress={() => { setRole(r.id); Haptics.selectionAsync(); }}
+                  >
+                    <View style={[styles.roleIconWrap, active && styles.roleIconWrapActive]}>
+                      <Ionicons
+                        name={r.icon as any}
+                        size={22}
+                        color={active ? "#fff" : C.textSecondary}
+                      />
+                    </View>
+                    <Text style={[styles.roleLabel, active && styles.roleLabelActive]}>{r.label}</Text>
+                    <Text style={[styles.roleDesc, active && styles.roleDescActive]}>{r.desc}</Text>
+                    {active && (
+                      <View style={styles.roleCheck}>
+                        <Ionicons name="checkmark-circle" size={18} color={C.primary} />
+                      </View>
+                    )}
+                  </Pressable>
+                );
+              })}
+            </View>
+            {role === "coach" && (
+              <View style={styles.coachNote}>
+                <Ionicons name="information-circle-outline" size={15} color={C.primary} />
+                <Text style={styles.coachNoteText}>
+                  You'll complete a short onboarding to set up your coaching profile after sign-up.
+                </Text>
+              </View>
+            )}
+          </View>
+
           <View style={styles.fieldGroup}>
             <Text style={styles.fieldLabel}>Full Name</Text>
             <View style={styles.inputContainer}>
@@ -119,7 +185,7 @@ export default function SignUpScreen() {
           <View style={styles.fieldGroup}>
             <Text style={styles.fieldLabel}>Phone Number</Text>
             <View style={styles.inputContainer}>
-              <Ionicons name="call-outline" size={18} color={C.textMuted} />
+              <Text style={styles.flag}>🇮🇳</Text>
               <TextInput
                 style={styles.input}
                 value={phone}
@@ -128,23 +194,6 @@ export default function SignUpScreen() {
                 placeholderTextColor={C.textMuted}
                 keyboardType="phone-pad"
               />
-            </View>
-          </View>
-
-          <View style={styles.fieldGroup}>
-            <Text style={styles.fieldLabel}>Country</Text>
-            <View style={styles.countryRow}>
-              {(["India", "Australia"] as Country[]).map((c) => (
-                <Pressable
-                  key={c}
-                  style={[styles.countryBtn, country === c && styles.countryBtnActive]}
-                  onPress={() => { setCountry(c); Haptics.selectionAsync(); }}
-                >
-                  <Text style={styles.countryEmoji}>{c === "India" ? "🇮🇳" : "🇦🇺"}</Text>
-                  <Text style={[styles.countryLabel, country === c && styles.countryLabelActive]}>{c}</Text>
-                  {country === c && <Ionicons name="checkmark-circle" size={16} color={C.primary} />}
-                </Pressable>
-              ))}
             </View>
           </View>
 
@@ -222,7 +271,9 @@ export default function SignUpScreen() {
             ) : (
               <>
                 <Ionicons name="person-add" size={18} color="#fff" />
-                <Text style={styles.submitBtnText}>Create Account</Text>
+                <Text style={styles.submitBtnText}>
+                  {role === "coach" ? "Create Coach Account" : "Create Account"}
+                </Text>
               </>
             )}
           </Pressable>
@@ -268,8 +319,48 @@ const styles = StyleSheet.create({
   title: { fontSize: 28, fontFamily: "Inter_700Bold", color: C.text },
   subtitle: { fontSize: 15, fontFamily: "Inter_400Regular", color: C.textMuted, textAlign: "center" },
   form: { paddingHorizontal: 24, gap: 18 },
-  fieldGroup: { gap: 6 },
+  fieldGroup: { gap: 8 },
   fieldLabel: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: C.text, marginLeft: 2 },
+  roleRow: { flexDirection: "row", gap: 12 },
+  roleCard: {
+    flex: 1,
+    backgroundColor: C.backgroundCard,
+    borderRadius: 16,
+    borderWidth: 1.5,
+    borderColor: C.border,
+    padding: 16,
+    gap: 6,
+    alignItems: "flex-start",
+    position: "relative",
+  },
+  roleCardActive: { borderColor: C.primary, backgroundColor: "#EDF7F1" },
+  roleIconWrap: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: C.background,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 2,
+  },
+  roleIconWrapActive: { backgroundColor: C.primary },
+  roleLabel: { fontSize: 16, fontFamily: "Inter_700Bold", color: C.text },
+  roleLabelActive: { color: C.primary },
+  roleDesc: { fontSize: 12, fontFamily: "Inter_400Regular", color: C.textMuted, lineHeight: 16 },
+  roleDescActive: { color: "#2E7D5A" },
+  roleCheck: { position: "absolute", top: 10, right: 10 },
+  coachNote: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 8,
+    backgroundColor: "#EDF7F1",
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderWidth: 1,
+    borderColor: "#B6DEC8",
+  },
+  coachNoteText: { flex: 1, fontSize: 12, fontFamily: "Inter_400Regular", color: "#1A6B3C", lineHeight: 18 },
   inputContainer: {
     flexDirection: "row",
     alignItems: "center",
@@ -282,23 +373,7 @@ const styles = StyleSheet.create({
     borderColor: C.border,
   },
   input: { flex: 1, fontSize: 15, fontFamily: "Inter_400Regular", color: C.text },
-  countryRow: { flexDirection: "row", gap: 10 },
-  countryBtn: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    backgroundColor: C.backgroundCard,
-    borderRadius: 14,
-    paddingHorizontal: 14,
-    paddingVertical: 14,
-    borderWidth: 1.5,
-    borderColor: C.border,
-  },
-  countryBtnActive: { borderColor: C.primary, backgroundColor: "#EDF7F1" },
-  countryEmoji: { fontSize: 20 },
-  countryLabel: { flex: 1, fontSize: 15, fontFamily: "Inter_500Medium", color: C.textSecondary },
-  countryLabelActive: { color: C.primary, fontFamily: "Inter_600SemiBold" },
+  flag: { fontSize: 18 },
   strengthRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 4 },
   strengthBar: { flex: 1, height: 4, borderRadius: 2, backgroundColor: C.border, overflow: "hidden" },
   strengthFill: { height: "100%", backgroundColor: C.primary, borderRadius: 2 },

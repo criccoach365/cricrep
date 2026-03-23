@@ -42,8 +42,7 @@ export default function CoachDetailScreen() {
   }
 
   const tierInfo = TIERS[coach.tier];
-  const basePrice = coach.country === "India" ? tierInfo.baseIndia : tierInfo.baseAustralia;
-  const currencySymbol = coach.country === "India" ? "₹" : "A$";
+  const basePrice = tierInfo.base;
   const fav = isFavorite(coach.id);
 
   const headerOpacity = scrollY.interpolate({
@@ -101,7 +100,7 @@ export default function CoachDetailScreen() {
             <View style={styles.heroLocation}>
               <Ionicons name="location" size={15} color="rgba(255,255,255,0.8)" />
               <Text style={styles.heroLocationText}>
-                {coach.location}, {coach.country}
+                {coach.location}, India
               </Text>
             </View>
           </View>
@@ -158,7 +157,7 @@ export default function CoachDetailScreen() {
               <View style={styles.tierPricingRight}>
                 <Text style={styles.tierPricingFrom}>from</Text>
                 <Text style={styles.tierPricingBase}>
-                  {currencySymbol}{basePrice.toLocaleString()}
+                  ₹{basePrice.toLocaleString("en-IN")}
                   <Text style={styles.tierPricingPerHr}>/hr</Text>
                 </Text>
                 <Text style={styles.tierPricingSub}>+ surge & add-ons</Text>
@@ -175,7 +174,7 @@ export default function CoachDetailScreen() {
             <Text style={styles.sectionTitle}>Available Add-Ons</Text>
             <View style={styles.addOnsPreview}>
               {ADD_ONS.map((addon) => {
-                const price = coach.country === "India" ? addon.priceIndia : addon.priceAustralia;
+                const price = addon.price;
                 return (
                   <View key={addon.id} style={styles.addOnRow}>
                     <Ionicons name={addon.icon as any} size={16} color={C.primary} />
@@ -183,7 +182,7 @@ export default function CoachDetailScreen() {
                       <Text style={styles.addOnLabel}>{addon.label}</Text>
                       <Text style={styles.addOnDesc}>{addon.description}</Text>
                     </View>
-                    <Text style={styles.addOnPrice}>+{currencySymbol}{price}</Text>
+                    <Text style={styles.addOnPrice}>+₹{price}</Text>
                   </View>
                 );
               })}
@@ -269,7 +268,7 @@ export default function CoachDetailScreen() {
             <Text style={[styles.bookingTierText, { color: tierInfo.color }]}>{tierInfo.label}</Text>
           </View>
           <Text style={styles.price}>
-            {currencySymbol}{basePrice.toLocaleString()}
+            ₹{basePrice.toLocaleString("en-IN")}
             <Text style={styles.priceLabel}>/hr</Text>
           </Text>
           <Text style={styles.priceSubLabel}>+ surge & add-ons</Text>

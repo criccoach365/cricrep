@@ -17,7 +17,7 @@ import { useAdmin, type PayoutStatus } from "@/contexts/AdminContext";
 const C = colors.light;
 
 type PeriodFilter = "today" | "week" | "month" | "all";
-type CountryFilter = "All" | "India" | "Australia";
+type CountryFilter = "All" | "India";
 
 const PERIOD_OPTIONS: { key: PeriodFilter; label: string }[] = [
   { key: "today", label: "Today" },
@@ -64,10 +64,7 @@ export default function FinanceDashboard() {
   const coachPayouts = paidTx.reduce((s, t) => s + t.coachPayout, 0);
   const totalRefunds = refundedTx.reduce((s, t) => s + t.totalAmount, 0);
 
-  const indiaTx = paidTx.filter((t) => t.country === "India");
-  const ausTx = paidTx.filter((t) => t.country === "Australia");
-  const indiaRevenue = indiaTx.reduce((s, t) => s + t.totalAmount, 0);
-  const ausRevenue = ausTx.reduce((s, t) => s + t.totalAmount, 0);
+  const indiaRevenue = paidTx.reduce((s, t) => s + t.totalAmount, 0);
 
   const tierRevenue = [1, 2, 3, 4].map((tier) => ({
     tier,
@@ -110,14 +107,14 @@ export default function FinanceDashboard() {
             </Pressable>
           ))}
           <View style={styles.filterDivider} />
-          {(["All", "India", "Australia"] as CountryFilter[]).map((c) => (
+          {(["All", "India"] as CountryFilter[]).map((c) => (
             <Pressable
               key={c}
               style={[styles.filterChip, country === c && { ...styles.filterChipActive, borderColor: "#0284C7" }]}
               onPress={() => { setCountry(c); Haptics.selectionAsync(); }}
             >
               <Text style={[styles.filterChipText, country === c && { ...styles.filterChipTextActive, color: "#0284C7" }]}>
-                {c === "All" ? "🌍 All" : c === "India" ? "🇮🇳 India" : "🇦🇺 Australia"}
+                {c === "All" ? "🌍 All" : "🇮🇳 India"}
               </Text>
             </Pressable>
           ))}
@@ -145,7 +142,7 @@ export default function FinanceDashboard() {
             <View style={styles.revenueCard}>
               <Text style={styles.revenueLabel}>Total Revenue</Text>
               <Text style={styles.revenueAmount}>
-                {country === "Australia" ? `A$${totalRevenue.toFixed(2)}` : `₹${totalRevenue.toLocaleString("en-IN")}`}
+                {`₹${totalRevenue.toLocaleString("en-IN")}`}
               </Text>
               <View style={styles.revenueBreakdown}>
                 <BreakdownRow label="Platform Commission (20%)" value={platformProfit} country={country} color="#059669" />
@@ -157,29 +154,21 @@ export default function FinanceDashboard() {
             {/* Summary Cards */}
             <View style={styles.summaryGrid}>
               <SummaryCard icon="receipt-outline" label="Transactions" value={paidTx.length.toString()} sub={`${refundedTx.length} refunded, ${failedTx.length} failed`} color="#059669" bg="#ECFDF5" />
-              <SummaryCard icon="trending-up" label="Commission Earned" value={country === "Australia" ? `A$${platformProfit.toFixed(0)}` : `₹${platformProfit.toLocaleString("en-IN")}`} sub="20% of gross" color="#7C3AED" bg="#F3E8FF" />
+              <SummaryCard icon="trending-up" label="Commission Earned" value={`₹${platformProfit.toLocaleString("en-IN")}`} sub="20% of gross" color="#7C3AED" bg="#F3E8FF" />
             </View>
 
-            {/* Revenue by Country */}
-            {country === "All" && (
-              <View style={styles.section}>
-                <Text style={styles.sectionTitle}>Revenue by Country</Text>
-                <View style={styles.countryRow}>
-                  <View style={[styles.countryCard, { backgroundColor: "#FFF8E7" }]}>
-                    <Text style={styles.countryFlag}>🇮🇳</Text>
-                    <Text style={styles.countryName}>India</Text>
-                    <Text style={[styles.countryAmount, { color: "#92400E" }]}>₹{indiaRevenue.toLocaleString("en-IN")}</Text>
-                    <Text style={styles.countryCount}>{indiaTx.length} sessions</Text>
-                  </View>
-                  <View style={[styles.countryCard, { backgroundColor: "#EFF6FF" }]}>
-                    <Text style={styles.countryFlag}>🇦🇺</Text>
-                    <Text style={styles.countryName}>Australia</Text>
-                    <Text style={[styles.countryAmount, { color: "#1D4ED8" }]}>A${ausRevenue.toFixed(2)}</Text>
-                    <Text style={styles.countryCount}>{ausTx.length} sessions</Text>
-                  </View>
+            {/* Revenue by Region */}
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>Total Revenue (India)</Text>
+              <View style={styles.countryRow}>
+                <View style={[styles.countryCard, { backgroundColor: "#FFF8E7", flex: 1 }]}>
+                  <Text style={styles.countryFlag}>🇮🇳</Text>
+                  <Text style={styles.countryName}>India</Text>
+                  <Text style={[styles.countryAmount, { color: "#92400E" }]}>₹{indiaRevenue.toLocaleString("en-IN")}</Text>
+                  <Text style={styles.countryCount}>{paidTx.length} sessions</Text>
                 </View>
               </View>
-            )}
+            </View>
 
             {/* Revenue by Tier */}
             <View style={styles.section}>
@@ -198,7 +187,7 @@ export default function FinanceDashboard() {
                     </View>
                   </View>
                   <View style={{ alignItems: "flex-end" }}>
-                    <Text style={styles.tierAmount}>{country === "Australia" ? `A$${t.revenue.toFixed(0)}` : `₹${t.revenue.toLocaleString("en-IN")}`}</Text>
+                    <Text style={styles.tierAmount}>₹{t.revenue.toLocaleString("en-IN")}</Text>
                     <Text style={styles.tierCount}>{t.count} sessions</Text>
                   </View>
                 </View>
@@ -220,7 +209,7 @@ export default function FinanceDashboard() {
                   <Text style={styles.txBookingId}>#{tx.bookingId}</Text>
                   <Text style={styles.txTime}>{tx.timestamp.substring(11, 16)}</Text>
                   <View style={{ flex: 1 }} />
-                  <Text style={styles.txCardAmount}>{tx.country === "India" ? "₹" : "A$"}{tx.totalAmount.toLocaleString()}</Text>
+                  <Text style={styles.txCardAmount}>₹{tx.totalAmount.toLocaleString("en-IN")}</Text>
                 </View>
                 <View style={styles.txCardBody}>
                   <Text style={styles.txUser}>{tx.userName}</Text>
@@ -231,7 +220,7 @@ export default function FinanceDashboard() {
                   <View style={styles.txChip}><Text style={styles.txChipText}>{tx.paymentMethod}</Text></View>
                   <View style={styles.txChip}><Text style={styles.txChipText}>{tx.specialty}</Text></View>
                   <View style={{ flex: 1 }} />
-                  <Text style={styles.txPlatformFee}>Fee: {tx.country === "India" ? "₹" : "A$"}{tx.platformFee}</Text>
+                  <Text style={styles.txPlatformFee}>Fee: ₹{tx.platformFee.toLocaleString("en-IN")}</Text>
                 </View>
               </View>
             ))}
@@ -277,15 +266,15 @@ export default function FinanceDashboard() {
                 <View style={styles.payoutBreakdown}>
                   <View style={styles.payoutBRow}>
                     <Text style={styles.payoutBLabel}>Total Earnings</Text>
-                    <Text style={styles.payoutBVal}>{p.country === "India" ? "₹" : "A$"}{p.totalEarnings.toLocaleString()}</Text>
+                    <Text style={styles.payoutBVal}>₹{p.totalEarnings.toLocaleString("en-IN")}</Text>
                   </View>
                   <View style={styles.payoutBRow}>
                     <Text style={styles.payoutBLabel}>Platform Cut (20%)</Text>
-                    <Text style={[styles.payoutBVal, { color: "#DC2626" }]}>-{p.country === "India" ? "₹" : "A$"}{p.platformCommission.toLocaleString()}</Text>
+                    <Text style={[styles.payoutBVal, { color: "#DC2626" }]}>-₹{p.platformCommission.toLocaleString("en-IN")}</Text>
                   </View>
                   <View style={[styles.payoutBRow, { borderTopWidth: 1, borderTopColor: C.border, paddingTop: 8 }]}>
                     <Text style={[styles.payoutBLabel, { fontFamily: "Inter_700Bold" }]}>Net Payout</Text>
-                    <Text style={[styles.payoutBVal, { color: "#059669", fontFamily: "Inter_700Bold" }]}>{p.country === "India" ? "₹" : "A$"}{p.netPayout.toLocaleString()}</Text>
+                    <Text style={[styles.payoutBVal, { color: "#059669", fontFamily: "Inter_700Bold" }]}>₹{p.netPayout.toLocaleString("en-IN")}</Text>
                   </View>
                 </View>
               </View>
@@ -309,7 +298,7 @@ export default function FinanceDashboard() {
                       </View>
                     </View>
                     <Text style={[styles.payoutBVal, { color: "#059669" }]}>
-                      {p.country === "India" ? "₹" : "A$"}{p.netPayout.toLocaleString()} paid on {p.payoutDate}
+                      ₹{p.netPayout.toLocaleString("en-IN")} paid on {p.payoutDate}
                     </Text>
                   </View>
                 ))}
@@ -323,8 +312,8 @@ export default function FinanceDashboard() {
 }
 
 function BreakdownRow({ label, value, country, color }: { label: string; value: number; country: string; color: string }) {
-  const symbol = country === "Australia" ? "A$" : "₹";
-  const formatted = country === "Australia" ? Math.abs(value).toFixed(2) : Math.abs(value).toLocaleString("en-IN");
+  const symbol = "₹";
+  const formatted = Math.abs(value).toLocaleString("en-IN");
   return (
     <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
       <Text style={{ fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.8)" }}>{label}</Text>

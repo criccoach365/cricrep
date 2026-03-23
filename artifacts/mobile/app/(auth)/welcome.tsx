@@ -19,7 +19,7 @@ const { width } = Dimensions.get("window");
 const FEATURES = [
   { icon: "search-outline", label: "Find top-rated cricket coaches" },
   { icon: "flash-outline", label: "Instant booking with surge pricing" },
-  { icon: "globe-outline", label: "Coaches in India & Australia" },
+  { icon: "globe-outline", label: "Coaches across India" },
   { icon: "shield-checkmark-outline", label: "Verified & tiered coach system" },
 ];
 
@@ -39,7 +39,7 @@ export default function WelcomeScreen() {
 
         <Text style={styles.appName}>CricCoach</Text>
         <Text style={styles.tagline}>
-          Book top cricket coaches{"\n"}in India & Australia
+          Book top cricket coaches{"\n"}across India
         </Text>
 
         <View style={styles.featuresContainer}>

@@ -6,8 +6,7 @@ export type TierInfo = {
   description: string;
   color: string;
   bg: string;
-  baseIndia: number;
-  baseAustralia: number;
+  base: number;
 };
 
 export const TIERS: Record<Tier, TierInfo> = {
@@ -17,8 +16,7 @@ export const TIERS: Record<Tier, TierInfo> = {
     description: "Beginner / Local",
     color: "#64748B",
     bg: "#F1F5F9",
-    baseIndia: 500,
-    baseAustralia: 30,
+    base: 500,
   },
   2: {
     tier: 2,
@@ -26,8 +24,7 @@ export const TIERS: Record<Tier, TierInfo> = {
     description: "Certified",
     color: "#0284C7",
     bg: "#E0F2FE",
-    baseIndia: 1200,
-    baseAustralia: 70,
+    base: 1200,
   },
   3: {
     tier: 3,
@@ -35,8 +32,7 @@ export const TIERS: Record<Tier, TierInfo> = {
     description: "State-Level",
     color: "#1A6B3C",
     bg: "#DCFCE7",
-    baseIndia: 3000,
-    baseAustralia: 130,
+    base: 3000,
   },
   4: {
     tier: 4,
@@ -44,8 +40,7 @@ export const TIERS: Record<Tier, TierInfo> = {
     description: "Elite",
     color: "#D4A017",
     bg: "#FEF9C3",
-    baseIndia: 8000,
-    baseAustralia: 250,
+    base: 8000,
   },
 };
 
@@ -53,8 +48,7 @@ export type AddOn = {
   id: string;
   label: string;
   description: string;
-  priceIndia: number;
-  priceAustralia: number;
+  price: number;
   icon: string;
 };
 
@@ -63,24 +57,21 @@ export const ADD_ONS: AddOn[] = [
     id: "video",
     label: "Video Analysis",
     description: "Full session recording + coaching notes",
-    priceIndia: 500,
-    priceAustralia: 20,
+    price: 500,
     icon: "videocam",
   },
   {
     id: "machine",
     label: "Bowling Machine",
     description: "Automated ball delivery for batting drills",
-    priceIndia: 300,
-    priceAustralia: 10,
+    price: 300,
     icon: "baseball",
   },
   {
     id: "fitness",
     label: "Fitness Session",
     description: "Strength & conditioning add-on",
-    priceIndia: 400,
-    priceAustralia: 15,
+    price: 400,
     icon: "fitness",
   },
 ];
@@ -106,14 +97,12 @@ export type PriceBreakdown = {
   currencySymbol: string;
 };
 
-const METRO_CITIES_INDIA = ["Mumbai", "Delhi", "Bangalore", "Chennai", "Hyderabad", "Kolkata"];
-const METRO_CITIES_AUS = ["Sydney", "Melbourne", "Brisbane", "Perth", "Adelaide"];
+const METRO_CITIES_INDIA = ["Mumbai", "Delhi", "Bangalore", "Chennai", "Hyderabad", "Kolkata", "Pune", "Ahmedabad"];
 
 export function getMultipliers(
   time: string | null,
   date: Date | null,
   location: string | null,
-  country: "India" | "Australia",
   rating: number,
   demandLevel: "high" | "medium" | "low"
 ): Multiplier[] {
@@ -152,15 +141,14 @@ export function getMultipliers(
   }
 
   if (location) {
-    const metroList = country === "India" ? METRO_CITIES_INDIA : METRO_CITIES_AUS;
-    const isMetro = metroList.some((city) =>
+    const isMetro = METRO_CITIES_INDIA.some((city) =>
       location.toLowerCase().includes(city.toLowerCase())
     );
     if (isMetro) {
       multipliers.push({
         label: "Metro City",
-        value: country === "India" ? 1.25 : 1.2,
-        reason: country === "India" ? "+25% metro city" : "+20% metro city",
+        value: 1.25,
+        reason: "+25% metro city",
         type: "surge",
       });
     }
@@ -196,15 +184,14 @@ export function getMultipliers(
 
 export function calculatePrice(
   tier: Tier,
-  country: "India" | "Australia",
   duration: number,
   multipliers: Multiplier[],
   selectedAddOnIds: string[]
 ): PriceBreakdown {
   const tierInfo = TIERS[tier];
-  const tierBase = country === "India" ? tierInfo.baseIndia : tierInfo.baseAustralia;
-  const currencySymbol = country === "India" ? "₹" : "A$";
-  const currency = country === "India" ? "INR" : "AUD";
+  const tierBase = tierInfo.base;
+  const currencySymbol = "₹";
+  const currency = "INR";
 
   const combinedMultiplier = multipliers.reduce((acc, m) => acc * m.value, 1);
   const finalHourlyRate = Math.round(tierBase * combinedMultiplier);
@@ -212,7 +199,7 @@ export function calculatePrice(
   const addOnsTotal = selectedAddOnIds.reduce((acc, id) => {
     const addon = ADD_ONS.find((a) => a.id === id);
     if (!addon) return acc;
-    return acc + (country === "India" ? addon.priceIndia : addon.priceAustralia);
+    return acc + addon.price;
   }, 0);
 
   const subtotal = finalHourlyRate * duration + addOnsTotal;
@@ -251,7 +238,6 @@ export function getDemandLevel(
   time: string | null,
   date: Date | null
 ): "high" | "medium" | "low" {
-  // Deterministic pseudo-random demand based on coachId + time to simulate real demand
   const seed = coachId.charCodeAt(coachId.length - 1) + (time ? parseHour(time) : 0);
   const mod = seed % 3;
   if (mod === 0) return "high";
@@ -259,6 +245,6 @@ export function getDemandLevel(
   return "low";
 }
 
-export function fmt(amount: number, symbol: string): string {
-  return `${symbol}${amount.toLocaleString()}`;
+export function fmt(amount: number, symbol: string = "₹"): string {
+  return `${symbol}${amount.toLocaleString("en-IN")}`;
 }

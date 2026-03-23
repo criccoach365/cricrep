@@ -2,6 +2,8 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import React, { createContext, useContext, useEffect, useState } from "react";
 import type { Country } from "@/contexts/AppContext";
 
+export type UserRole = "student" | "coach";
+
 export type UserProfile = {
   id: string;
   name: string;
@@ -17,6 +19,7 @@ export type UserProfile = {
   preferredLocation: string;
   notificationsEnabled: boolean;
   language: string;
+  role: UserRole;
 };
 
 type StoredUser = UserProfile & { password: string };
@@ -38,6 +41,7 @@ export type SignUpData = {
   phone: string;
   country: Country;
   city: string;
+  role: UserRole;
 };
 
 const AuthContext = createContext<AuthContextType | null>(null);
@@ -65,20 +69,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (existingUsers.length === 0) {
         const demoUser: StoredUser = {
           id: "u1",
-          name: "Alex Thompson",
-          email: "alex@example.com",
-          phone: "+61 412 000 000",
+          name: "Raj Sharma",
+          email: "raj@example.com",
+          phone: "+91 98765 43210",
           password: "demo123",
-          avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Alex",
-          country: "Australia",
-          city: "Sydney",
+          avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Raj",
+          country: "India",
+          city: "Mumbai",
           dateOfBirth: "1998-06-15",
           gender: "Male",
           bio: "Cricket enthusiast looking to improve batting technique and match fitness.",
           memberSince: "Mar 2024",
-          preferredLocation: "Sydney Cricket Ground",
+          preferredLocation: "Wankhede Stadium",
           notificationsEnabled: true,
           language: "English",
+          role: "student",
         };
         await saveStoredUsers([demoUser]);
       }
@@ -129,6 +134,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         preferredLocation: data.city,
         notificationsEnabled: true,
         language: "English",
+        role: data.role,
       };
       await saveStoredUsers([...existing, newUser]);
       const { password: _, ...profile } = newUser;

@@ -89,7 +89,7 @@ export default function ProfileScreen() {
         <View style={styles.avatarContainer}>
           <Image source={{ uri: user.avatar }} style={styles.avatar} />
           <View style={styles.countryBadge}>
-            <Text style={styles.countryFlag}>{user.country === "Australia" ? "🇦🇺" : "🇮🇳"}</Text>
+            <Text style={styles.countryFlag}>🇮🇳</Text>
           </View>
         </View>
         <View style={styles.profileInfo}>
@@ -211,7 +211,7 @@ export default function ProfileScreen() {
       {/* Country Card */}
       <View style={styles.countryCard}>
         <View style={styles.countryCardLeft}>
-          <Text style={styles.countryCardFlag}>{user.country === "Australia" ? "🇦🇺" : "🇮🇳"}</Text>
+          <Text style={styles.countryCardFlag}>🇮🇳</Text>
           <View>
             <Text style={styles.countryCardLabel}>Your Region</Text>
             <Text style={styles.countryCardValue}>{user.country}</Text>

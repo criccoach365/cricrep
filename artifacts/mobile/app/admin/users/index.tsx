@@ -17,7 +17,7 @@ import { useAdmin } from "@/contexts/AdminContext";
 
 const C = colors.light;
 
-type CountryFilter = "All" | "India" | "Australia";
+type CountryFilter = "All" | "India";
 type SortOption = "spent" | "sessions" | "recent" | "name";
 
 export default function AdminUsersList() {
@@ -96,14 +96,14 @@ export default function AdminUsersList() {
 
         {/* Filters */}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>
-          {(["All", "India", "Australia"] as CountryFilter[]).map((c) => (
+          {(["All", "India"] as CountryFilter[]).map((c) => (
             <Pressable
               key={c}
               style={[styles.chip, country === c && styles.chipActive]}
               onPress={() => { setCountry(c); Haptics.selectionAsync(); }}
             >
               <Text style={[styles.chipText, country === c && styles.chipTextActive]}>
-                {c === "All" ? "🌍 All" : c === "India" ? "🇮🇳 India" : "🇦🇺 Australia"}
+                {c === "All" ? "🌍 All" : "🇮🇳 India"}
               </Text>
             </Pressable>
           ))}

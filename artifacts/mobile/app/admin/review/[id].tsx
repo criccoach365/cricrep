@@ -43,13 +43,12 @@ export default function ReviewScreen() {
   }
 
   const isActionable = app.status === "pending";
-  const baseIndia = TIERS[selectedTier].baseIndia;
-  const baseAustralia = TIERS[selectedTier].baseAustralia;
+  const basePrice = TIERS[selectedTier].base;
 
   const handleApprove = () => {
     Alert.alert(
       "Approve Coach",
-      `Assign ${app.name} as ${TIERS[selectedTier].label} (${TIERS[selectedTier].description})?\n\nPricing: ₹${baseIndia.toLocaleString()}/hr (India) · A$${baseAustralia}/hr (Australia)`,
+      `Assign ${app.name} as ${TIERS[selectedTier].label} (${TIERS[selectedTier].description})?\n\nBase Rate: ₹${basePrice.toLocaleString("en-IN")}/hr`,
       [
         { text: "Cancel", style: "cancel" },
         {
@@ -279,12 +278,8 @@ export default function ReviewScreen() {
                             <Text style={[styles.tierCardDesc, { color: info.color }]}>{info.description}</Text>
                           </View>
                           <View style={styles.tierCardPricing}>
-                            <Text style={styles.tierCardPrice}>₹{info.baseIndia.toLocaleString()}</Text>
-                            <Text style={styles.tierCardPriceCurrency}>/hr India</Text>
-                          </View>
-                          <View style={styles.tierCardPricing}>
-                            <Text style={styles.tierCardPrice}>A${info.baseAustralia}</Text>
-                            <Text style={styles.tierCardPriceCurrency}>/hr AUS</Text>
+                            <Text style={styles.tierCardPrice}>₹{info.base.toLocaleString("en-IN")}</Text>
+                            <Text style={styles.tierCardPriceCurrency}>/hr</Text>
                           </View>
                           {isSelected && (
                             <View style={styles.tierCardCheck}>
@@ -298,9 +293,7 @@ export default function ReviewScreen() {
                   <View style={styles.tierSummary}>
                     <Ionicons name="information-circle-outline" size={14} color={C.textMuted} />
                     <Text style={styles.tierSummaryText}>
-                      {app.country === "India"
-                        ? `Assigned pricing: ₹${baseIndia.toLocaleString()}/hr (+ surge & add-ons)`
-                        : `Assigned pricing: A$${baseAustralia}/hr (+ surge & add-ons)`}
+                      {`Assigned pricing: ₹${basePrice.toLocaleString("en-IN")}/hr (+ surge & add-ons)`}
                     </Text>
                   </View>
                   <Pressable

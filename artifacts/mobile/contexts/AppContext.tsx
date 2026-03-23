@@ -11,7 +11,7 @@ export type CoachSpecialty =
   | "All-round"
   | "Fitness";
 
-export type Country = "India" | "Australia";
+export type Country = "India";
 
 export type Coach = {
   id: string;
@@ -80,7 +80,7 @@ type AppContextType = {
   cancelSession: (sessionId: string) => Promise<void>;
   toggleFavorite: (coachId: string) => Promise<void>;
   isFavorite: (coachId: string) => boolean;
-  instantBook: (country: Country) => Coach | null;
+  instantBook: () => Coach | null;
 };
 
 const AppContext = createContext<AppContextType | null>(null);
@@ -139,53 +139,53 @@ const MOCK_COACHES: Coach[] = [
   },
   {
     id: "c4",
-    name: "Steve Mitchell",
-    avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Steve",
+    name: "Rohit Nair",
+    avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Rohit",
     rating: 4.9,
     reviewCount: 267,
     specialty: ["Batting", "Wicket Keeping"],
-    location: "Sydney",
-    country: "Australia",
+    location: "Chennai",
+    country: "India",
     tier: 3,
-    playingLevel: "State / Sheffield Shield",
-    bio: "Former Sheffield Shield player and CA Level 3 coach. Renowned for technical excellence and wicket-keeping coaching.",
+    playingLevel: "State / Ranji Trophy",
+    bio: "Former Tamil Nadu Ranji Trophy player and BCCI Level 3 coach. Renowned for technical excellence and wicket-keeping coaching.",
     experience: 18,
     isAvailable: true,
-    certifications: ["CA Level 3", "AIS Graduate"],
+    certifications: ["BCCI Level 3", "Sports Science Cert."],
     totalSessions: 1560,
   },
   {
     id: "c5",
-    name: "Brett Thompson",
-    avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Brett",
+    name: "Suresh Kumar",
+    avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Suresh",
     rating: 4.8,
     reviewCount: 189,
     specialty: ["Bowling", "Fielding"],
-    location: "Melbourne",
-    country: "Australia",
+    location: "Kolkata",
+    country: "India",
     tier: 3,
-    playingLevel: "State / Sheffield Shield",
+    playingLevel: "State / Ranji Trophy",
     bio: "Specialist pace bowling coach. Helps bowlers develop match-winning deliveries and smart bowling strategies.",
     experience: 14,
     isAvailable: true,
-    certifications: ["CA Level 3", "High Performance Coach"],
+    certifications: ["BCCI Level 3", "High Performance Coach"],
     totalSessions: 890,
   },
   {
     id: "c6",
-    name: "Michael Clarke",
-    avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Michael",
+    name: "Amit Yadav",
+    avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Amit",
     rating: 4.6,
     reviewCount: 134,
     specialty: ["All-round", "Fielding"],
-    location: "Brisbane",
-    country: "Australia",
+    location: "Lucknow",
+    country: "India",
     tier: 2,
     playingLevel: "Certified / Club Level",
     bio: "All-rounder coach focusing on fielding excellence, captain leadership, and match awareness for club and academy players.",
     experience: 11,
     isAvailable: true,
-    certifications: ["CA Level 2"],
+    certifications: ["BCCI Level 2"],
     totalSessions: 567,
   },
   {
@@ -207,19 +207,19 @@ const MOCK_COACHES: Coach[] = [
   },
   {
     id: "c8",
-    name: "Sarah Williams",
-    avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Sarah",
+    name: "Anjali Singh",
+    avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Anjali",
     rating: 4.7,
     reviewCount: 112,
     specialty: ["Batting", "Wicket Keeping"],
-    location: "Perth",
-    country: "Australia",
+    location: "Jaipur",
+    country: "India",
     tier: 2,
-    playingLevel: "Certified / WNCL",
-    bio: "Women's cricket coach and former WNCL player. Focuses on technique refinement and mental toughness.",
+    playingLevel: "Certified / State Women's",
+    bio: "Women's cricket coach and former Rajasthan state player. Focuses on technique refinement and mental toughness.",
     experience: 9,
     isAvailable: true,
-    certifications: ["CA Level 2", "Strength & Conditioning"],
+    certifications: ["BCCI Level 2", "Strength & Conditioning"],
     totalSessions: 345,
   },
 ];
@@ -246,7 +246,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         name: "Guest",
         email: "",
         avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Guest",
-        country: "Australia",
+        country: "India",
         totalSessions: 0,
         memberSince: "2024",
       };
@@ -267,40 +267,40 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           {
             id: "s1",
             coachId: "c4",
-            coachName: "Steve Mitchell",
-            coachAvatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Steve",
+            coachName: "Rohit Nair",
+            coachAvatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Rohit",
             coachTier: 3,
             date: "2026-03-28",
             time: "09:00 AM",
             duration: 2,
             specialty: "Batting",
-            location: "Sydney Cricket Ground, Net 3",
+            location: "Chepauk Stadium, Net 3",
             status: "upcoming",
-            basePrice: 130,
-            addOnsTotal: 20,
+            basePrice: 3000,
+            addOnsTotal: 500,
             surgeMultiplier: 1.1,
-            commission: 58,
-            totalPrice: 306,
+            commission: 1100,
+            totalPrice: 7100,
             addOnIds: ["video"],
             notes: "Focus on pull shots and cut shots",
           },
           {
             id: "s2",
             coachId: "c5",
-            coachName: "Brett Thompson",
-            coachAvatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Brett",
+            coachName: "Suresh Kumar",
+            coachAvatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Suresh",
             coachTier: 3,
             date: "2026-03-15",
             time: "11:00 AM",
             duration: 1,
             specialty: "Bowling",
-            location: "Melbourne Cricket Club",
+            location: "Eden Gardens Cricket Academy",
             status: "completed",
-            basePrice: 130,
+            basePrice: 3000,
             addOnsTotal: 0,
             surgeMultiplier: 1,
-            commission: 26,
-            totalPrice: 130,
+            commission: 600,
+            totalPrice: 3000,
             addOnIds: [],
           },
         ];
@@ -339,10 +339,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const isFavorite = (coachId: string) => favoriteCoachIds.includes(coachId);
 
-  const instantBook = (country: Country): Coach | null => {
-    const available = coaches.filter(
-      (c) => c.country === country && c.isAvailable
-    );
+  const instantBook = (): Coach | null => {
+    const available = coaches.filter((c) => c.isAvailable);
     if (available.length === 0) return null;
     return available.sort((a, b) => {
       if (b.tier !== a.tier) return b.tier - a.tier;

@@ -43,8 +43,7 @@ export function CoachCard({ coach, onPress, onFavorite, isFavorite }: Props) {
   };
 
   const tierInfo = TIERS[coach.tier];
-  const currencySymbol = coach.country === "India" ? "₹" : "A$";
-  const basePrice = coach.country === "India" ? tierInfo.baseIndia : tierInfo.baseAustralia;
+  const basePrice = tierInfo.base;
 
   return (
     <AnimatedPressable
@@ -112,7 +111,7 @@ export function CoachCard({ coach, onPress, onFavorite, isFavorite }: Props) {
           <View>
             <Text style={styles.fromLabel}>from</Text>
             <Text style={styles.price}>
-              {currencySymbol}{basePrice.toLocaleString()}
+              ₹{basePrice.toLocaleString("en-IN")}
               <Text style={styles.perHour}>/hr</Text>
             </Text>
           </View>

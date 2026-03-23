@@ -59,7 +59,7 @@ const LANGUAGES = ["English", "Hindi", "Tamil", "Telugu", "Kannada", "Marathi", 
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const SESSION_TYPES = ["1-on-1", "Group sessions"];
 const COACHING_MODES = ["Ground-based", "Online coaching", "Home visits"];
-const COUNTRIES: Country[] = ["India", "Australia"];
+const COUNTRIES: Country[] = ["India"];
 
 type FormData = {
   name: string; email: string; phone: string;

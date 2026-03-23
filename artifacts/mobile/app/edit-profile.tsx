@@ -192,17 +192,11 @@ export default function EditProfileScreen() {
           <View style={styles.fieldGroup}>
             <Text style={styles.fieldLabel}>Country</Text>
             <View style={styles.countryRow}>
-              {(["India", "Australia"] as Country[]).map((c) => (
-                <Pressable
-                  key={c}
-                  style={[styles.countryBtn, country === c && styles.countryBtnActive]}
-                  onPress={() => { setCountry(c); Haptics.selectionAsync(); }}
-                >
-                  <Text style={styles.countryEmoji}>{c === "India" ? "🇮🇳" : "🇦🇺"}</Text>
-                  <Text style={[styles.countryLabel, country === c && styles.countryLabelActive]}>{c}</Text>
-                  {country === c && <Ionicons name="checkmark-circle" size={16} color={C.primary} />}
-                </Pressable>
-              ))}
+              <View style={[styles.countryBtn, styles.countryBtnActive]}>
+                <Text style={styles.countryEmoji}>🇮🇳</Text>
+                <Text style={[styles.countryLabel, styles.countryLabelActive]}>India</Text>
+                <Ionicons name="checkmark-circle" size={16} color={C.primary} />
+              </View>
             </View>
           </View>
 
