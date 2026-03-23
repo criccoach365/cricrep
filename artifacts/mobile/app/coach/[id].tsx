@@ -15,6 +15,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import colors from "@/constants/colors";
 import { useApp } from "@/contexts/AppContext";
+import { TIERS, ADD_ONS } from "@/utils/pricing";
 
 const C = colors.light;
 
@@ -40,6 +41,8 @@ export default function CoachDetailScreen() {
     );
   }
 
+  const tierInfo = TIERS[coach.tier];
+  const basePrice = coach.country === "India" ? tierInfo.baseIndia : tierInfo.baseAustralia;
   const currencySymbol = coach.country === "India" ? "₹" : "A$";
   const fav = isFavorite(coach.id);
 
@@ -81,11 +84,18 @@ export default function CoachDetailScreen() {
           />
           <View style={[styles.heroOverlay]} />
           <View style={[styles.heroContent, { paddingBottom: 24 }]}>
-            <View style={styles.ratingBadge}>
-              <Ionicons name="star" size={14} color={C.gold} />
-              <Text style={styles.ratingText}>
-                {coach.rating.toFixed(1)} ({coach.reviewCount} reviews)
-              </Text>
+            <View style={styles.heroBadgesRow}>
+              <View style={styles.ratingBadge}>
+                <Ionicons name="star" size={14} color={C.gold} />
+                <Text style={styles.ratingText}>
+                  {coach.rating.toFixed(1)} ({coach.reviewCount})
+                </Text>
+              </View>
+              <View style={[styles.heroTierBadge, { backgroundColor: tierInfo.bg }]}>
+                <Text style={[styles.heroTierText, { color: tierInfo.color }]}>
+                  {tierInfo.label} · {tierInfo.description}
+                </Text>
+              </View>
             </View>
             <Text style={styles.heroName}>{coach.name}</Text>
             <View style={styles.heroLocation}>
@@ -138,6 +148,48 @@ export default function CoachDetailScreen() {
         </View>
 
         <View style={styles.content}>
+          {/* Tier & Pricing */}
+          <View style={[styles.section, styles.tierSection]}>
+            <View style={styles.tierHeaderRow}>
+              <View style={[styles.tierBig, { backgroundColor: tierInfo.bg }]}>
+                <Text style={[styles.tierBigLabel, { color: tierInfo.color }]}>{tierInfo.label}</Text>
+                <Text style={[styles.tierBigDesc, { color: tierInfo.color }]}>{tierInfo.description}</Text>
+              </View>
+              <View style={styles.tierPricingRight}>
+                <Text style={styles.tierPricingFrom}>from</Text>
+                <Text style={styles.tierPricingBase}>
+                  {currencySymbol}{basePrice.toLocaleString()}
+                  <Text style={styles.tierPricingPerHr}>/hr</Text>
+                </Text>
+                <Text style={styles.tierPricingSub}>+ surge & add-ons</Text>
+              </View>
+            </View>
+            <View style={styles.playingRow}>
+              <Ionicons name="trophy-outline" size={14} color={C.textMuted} />
+              <Text style={styles.playingText}>{coach.playingLevel}</Text>
+            </View>
+          </View>
+
+          {/* Add-Ons Preview */}
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Available Add-Ons</Text>
+            <View style={styles.addOnsPreview}>
+              {ADD_ONS.map((addon) => {
+                const price = coach.country === "India" ? addon.priceIndia : addon.priceAustralia;
+                return (
+                  <View key={addon.id} style={styles.addOnRow}>
+                    <Ionicons name={addon.icon as any} size={16} color={C.primary} />
+                    <View style={styles.addOnInfo}>
+                      <Text style={styles.addOnLabel}>{addon.label}</Text>
+                      <Text style={styles.addOnDesc}>{addon.description}</Text>
+                    </View>
+                    <Text style={styles.addOnPrice}>+{currencySymbol}{price}</Text>
+                  </View>
+                );
+              })}
+            </View>
+          </View>
+
           {/* Specialties */}
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Specialties</Text>
@@ -213,10 +265,14 @@ export default function CoachDetailScreen() {
         ]}
       >
         <View style={styles.priceContainer}>
+          <View style={[styles.bookingTierBadge, { backgroundColor: tierInfo.bg }]}>
+            <Text style={[styles.bookingTierText, { color: tierInfo.color }]}>{tierInfo.label}</Text>
+          </View>
           <Text style={styles.price}>
-            {currencySymbol}{coach.pricePerHour.toLocaleString()}
+            {currencySymbol}{basePrice.toLocaleString()}
+            <Text style={styles.priceLabel}>/hr</Text>
           </Text>
-          <Text style={styles.priceLabel}>per hour</Text>
+          <Text style={styles.priceSubLabel}>+ surge & add-ons</Text>
         </View>
         <Pressable
           style={({ pressed }) => [
@@ -494,16 +550,142 @@ const styles = StyleSheet.create({
     shadowRadius: 12,
     elevation: 8,
   },
+  heroBadgesRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    flexWrap: "wrap",
+  },
+  heroTierBadge: {
+    borderRadius: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  heroTierText: {
+    fontSize: 11,
+    fontFamily: "Inter_700Bold",
+  },
+  tierSection: {
+    backgroundColor: C.backgroundCard,
+    borderRadius: 16,
+    padding: 16,
+    gap: 10,
+    shadowColor: C.navy,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.07,
+    shadowRadius: 8,
+    elevation: 3,
+  },
+  tierHeaderRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  tierBig: {
+    borderRadius: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    gap: 2,
+  },
+  tierBigLabel: {
+    fontSize: 18,
+    fontFamily: "Inter_700Bold",
+  },
+  tierBigDesc: {
+    fontSize: 13,
+    fontFamily: "Inter_500Medium",
+    opacity: 0.8,
+  },
+  tierPricingRight: {
+    alignItems: "flex-end",
+    gap: 2,
+  },
+  tierPricingFrom: {
+    fontSize: 11,
+    fontFamily: "Inter_400Regular",
+    color: C.textMuted,
+  },
+  tierPricingBase: {
+    fontSize: 26,
+    fontFamily: "Inter_700Bold",
+    color: C.text,
+  },
+  tierPricingPerHr: {
+    fontSize: 14,
+    fontFamily: "Inter_400Regular",
+    color: C.textMuted,
+  },
+  tierPricingSub: {
+    fontSize: 11,
+    fontFamily: "Inter_400Regular",
+    color: C.textMuted,
+  },
+  playingRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  playingText: {
+    fontSize: 13,
+    fontFamily: "Inter_500Medium",
+    color: C.textSecondary,
+  },
+  addOnsPreview: {
+    gap: 10,
+  },
+  addOnRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    backgroundColor: C.backgroundSecondary,
+    borderRadius: 10,
+    padding: 12,
+  },
+  addOnInfo: {
+    flex: 1,
+    gap: 2,
+  },
+  addOnLabel: {
+    fontSize: 14,
+    fontFamily: "Inter_600SemiBold",
+    color: C.text,
+  },
+  addOnDesc: {
+    fontSize: 12,
+    fontFamily: "Inter_400Regular",
+    color: C.textMuted,
+  },
+  addOnPrice: {
+    fontSize: 14,
+    fontFamily: "Inter_700Bold",
+    color: C.primary,
+  },
   priceContainer: {
     gap: 2,
   },
+  bookingTierBadge: {
+    alignSelf: "flex-start",
+    borderRadius: 6,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    marginBottom: 2,
+  },
+  bookingTierText: {
+    fontSize: 11,
+    fontFamily: "Inter_700Bold",
+  },
   price: {
-    fontSize: 24,
+    fontSize: 22,
     fontFamily: "Inter_700Bold",
     color: C.text,
   },
   priceLabel: {
     fontSize: 13,
+    fontFamily: "Inter_400Regular",
+    color: C.textMuted,
+  },
+  priceSubLabel: {
+    fontSize: 11,
     fontFamily: "Inter_400Regular",
     color: C.textMuted,
   },

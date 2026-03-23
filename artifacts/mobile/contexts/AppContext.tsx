@@ -1,5 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import React, { createContext, useContext, useEffect, useState } from "react";
+import type { Tier } from "@/utils/pricing";
 
 export type CoachSpecialty =
   | "Batting"
@@ -20,7 +21,8 @@ export type Coach = {
   specialty: CoachSpecialty[];
   location: string;
   country: Country;
-  pricePerHour: number;
+  tier: Tier;
+  playingLevel: string;
   bio: string;
   experience: number;
   isAvailable: boolean;
@@ -39,14 +41,21 @@ export type Session = {
   coachId: string;
   coachName: string;
   coachAvatar: string;
+  coachTier: Tier;
   date: string;
   time: string;
   duration: number;
   specialty: CoachSpecialty;
   location: string;
   status: SessionStatus;
+  basePrice: number;
+  addOnsTotal: number;
+  surgeMultiplier: number;
+  commission: number;
   totalPrice: number;
+  addOnIds: string[];
   notes?: string;
+  isInstantBook?: boolean;
 };
 
 export type User = {
@@ -70,6 +79,7 @@ type AppContextType = {
   cancelSession: (sessionId: string) => Promise<void>;
   toggleFavorite: (coachId: string) => Promise<void>;
   isFavorite: (coachId: string) => boolean;
+  instantBook: (country: Country) => Coach | null;
 };
 
 const AppContext = createContext<AppContextType | null>(null);
@@ -84,7 +94,8 @@ const MOCK_COACHES: Coach[] = [
     specialty: ["Batting", "All-round"],
     location: "Bangalore",
     country: "India",
-    pricePerHour: 2500,
+    tier: 3,
+    playingLevel: "State / Ranji Trophy",
     bio: "Former state-level cricketer with 15 years of coaching experience. Specialist in technical batting and building solid foundations for young cricketers.",
     experience: 15,
     isAvailable: true,
@@ -100,7 +111,8 @@ const MOCK_COACHES: Coach[] = [
     specialty: ["Batting", "Fitness"],
     location: "Mumbai",
     country: "India",
-    pricePerHour: 3000,
+    tier: 4,
+    playingLevel: "International / IPL",
     bio: "Elite batting coach known for mental conditioning and power-hitting techniques. Trained multiple IPL players.",
     experience: 12,
     isAvailable: true,
@@ -116,7 +128,8 @@ const MOCK_COACHES: Coach[] = [
     specialty: ["Bowling", "Fitness"],
     location: "Ahmedabad",
     country: "India",
-    pricePerHour: 2200,
+    tier: 2,
+    playingLevel: "Certified / Club Level",
     bio: "Fast bowling specialist who played Ranji Trophy for 8 seasons. Expert in swing and seam bowling techniques.",
     experience: 10,
     isAvailable: false,
@@ -132,7 +145,8 @@ const MOCK_COACHES: Coach[] = [
     specialty: ["Batting", "Wicket Keeping"],
     location: "Sydney",
     country: "Australia",
-    pricePerHour: 120,
+    tier: 3,
+    playingLevel: "State / Sheffield Shield",
     bio: "Former Sheffield Shield player and CA Level 3 coach. Renowned for technical excellence and wicket-keeping coaching.",
     experience: 18,
     isAvailable: true,
@@ -148,7 +162,8 @@ const MOCK_COACHES: Coach[] = [
     specialty: ["Bowling", "Fielding"],
     location: "Melbourne",
     country: "Australia",
-    pricePerHour: 100,
+    tier: 3,
+    playingLevel: "State / Sheffield Shield",
     bio: "Specialist pace bowling coach. Helps bowlers develop match-winning deliveries and smart bowling strategies.",
     experience: 14,
     isAvailable: true,
@@ -164,7 +179,8 @@ const MOCK_COACHES: Coach[] = [
     specialty: ["All-round", "Fielding"],
     location: "Brisbane",
     country: "Australia",
-    pricePerHour: 90,
+    tier: 2,
+    playingLevel: "Certified / Club Level",
     bio: "All-rounder coach focusing on fielding excellence, captain leadership, and match awareness for club and academy players.",
     experience: 11,
     isAvailable: true,
@@ -180,7 +196,8 @@ const MOCK_COACHES: Coach[] = [
     specialty: ["Batting", "Fielding"],
     location: "Delhi",
     country: "India",
-    pricePerHour: 1800,
+    tier: 2,
+    playingLevel: "Certified / Under-23",
     bio: "Women's cricket specialist and former India Under-23 player. Expert in developing young talent and confidence-building.",
     experience: 8,
     isAvailable: true,
@@ -196,7 +213,8 @@ const MOCK_COACHES: Coach[] = [
     specialty: ["Batting", "Wicket Keeping"],
     location: "Perth",
     country: "Australia",
-    pricePerHour: 95,
+    tier: 2,
+    playingLevel: "Certified / WNCL",
     bio: "Women's cricket coach and former WNCL player. Focuses on technique refinement and mental toughness.",
     experience: 9,
     isAvailable: true,
@@ -219,9 +237,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [coaches] = useState<Coach[]>(MOCK_COACHES);
   const [sessions, setSessions] = useState<Session[]>([]);
   const [favoriteCoachIds, setFavoriteCoachIds] = useState<string[]>([]);
-  const [selectedCountry, setSelectedCountry] = useState<Country | "All">(
-    "All"
-  );
+  const [selectedCountry, setSelectedCountry] = useState<Country | "All">("All");
   const user = MOCK_USER;
 
   useEffect(() => {
@@ -230,24 +246,31 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const loadData = async () => {
     try {
-      const storedSessions = await AsyncStorage.getItem("sessions");
+      const storedSessions = await AsyncStorage.getItem("sessions_v2");
       const storedFavorites = await AsyncStorage.getItem("favorites");
 
-      if (storedSessions) setSessions(JSON.parse(storedSessions));
-      else {
+      if (storedSessions) {
+        setSessions(JSON.parse(storedSessions));
+      } else {
         const defaultSessions: Session[] = [
           {
             id: "s1",
             coachId: "c4",
             coachName: "Steve Mitchell",
             coachAvatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Steve",
+            coachTier: 3,
             date: "2026-03-28",
             time: "09:00 AM",
             duration: 2,
             specialty: "Batting",
             location: "Sydney Cricket Ground, Net 3",
             status: "upcoming",
-            totalPrice: 240,
+            basePrice: 130,
+            addOnsTotal: 20,
+            surgeMultiplier: 1.1,
+            commission: 58,
+            totalPrice: 306,
+            addOnIds: ["video"],
             notes: "Focus on pull shots and cut shots",
           },
           {
@@ -255,17 +278,23 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             coachId: "c5",
             coachName: "Brett Thompson",
             coachAvatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Brett",
+            coachTier: 3,
             date: "2026-03-15",
             time: "11:00 AM",
             duration: 1,
             specialty: "Bowling",
             location: "Melbourne Cricket Club",
             status: "completed",
-            totalPrice: 100,
+            basePrice: 130,
+            addOnsTotal: 0,
+            surgeMultiplier: 1,
+            commission: 26,
+            totalPrice: 130,
+            addOnIds: [],
           },
         ];
         setSessions(defaultSessions);
-        await AsyncStorage.setItem("sessions", JSON.stringify(defaultSessions));
+        await AsyncStorage.setItem("sessions_v2", JSON.stringify(defaultSessions));
       }
 
       if (storedFavorites) setFavoriteCoachIds(JSON.parse(storedFavorites));
@@ -275,13 +304,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   const bookSession = async (session: Omit<Session, "id">) => {
-    const newSession: Session = {
-      ...session,
-      id: `s_${Date.now()}`,
-    };
+    const newSession: Session = { ...session, id: `s_${Date.now()}` };
     const updated = [newSession, ...sessions];
     setSessions(updated);
-    await AsyncStorage.setItem("sessions", JSON.stringify(updated));
+    await AsyncStorage.setItem("sessions_v2", JSON.stringify(updated));
   };
 
   const cancelSession = async (sessionId: string) => {
@@ -289,7 +315,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       s.id === sessionId ? { ...s, status: "cancelled" as SessionStatus } : s
     );
     setSessions(updated);
-    await AsyncStorage.setItem("sessions", JSON.stringify(updated));
+    await AsyncStorage.setItem("sessions_v2", JSON.stringify(updated));
   };
 
   const toggleFavorite = async (coachId: string) => {
@@ -301,6 +327,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   const isFavorite = (coachId: string) => favoriteCoachIds.includes(coachId);
+
+  const instantBook = (country: Country): Coach | null => {
+    const available = coaches.filter(
+      (c) => c.country === country && c.isAvailable
+    );
+    if (available.length === 0) return null;
+    // Pick best rated in highest tier
+    return available.sort((a, b) => {
+      if (b.tier !== a.tier) return b.tier - a.tier;
+      return b.rating - a.rating;
+    })[0];
+  };
 
   return (
     <AppContext.Provider
@@ -315,6 +353,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         cancelSession,
         toggleFavorite,
         isFavorite,
+        instantBook,
       }}
     >
       {children}

@@ -2,7 +2,6 @@ import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import React from "react";
 import {
   Image,
-  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -14,6 +13,7 @@ import Animated, {
   withSpring,
 } from "react-native-reanimated";
 import colors from "@/constants/colors";
+import { TIERS } from "@/utils/pricing";
 import type { Coach } from "@/contexts/AppContext";
 
 const C = colors.light;
@@ -42,7 +42,9 @@ export function CoachCard({ coach, onPress, onFavorite, isFavorite }: Props) {
     scale.value = withSpring(1, { damping: 15 });
   };
 
+  const tierInfo = TIERS[coach.tier];
   const currencySymbol = coach.country === "India" ? "₹" : "A$";
+  const basePrice = coach.country === "India" ? tierInfo.baseIndia : tierInfo.baseAustralia;
 
   return (
     <AnimatedPressable
@@ -57,6 +59,11 @@ export function CoachCard({ coach, onPress, onFavorite, isFavorite }: Props) {
           style={styles.avatar}
           defaultSource={require("@/assets/images/icon.png")}
         />
+        <View style={[styles.tierBadge, { backgroundColor: tierInfo.bg }]}>
+          <Text style={[styles.tierText, { color: tierInfo.color }]}>
+            {tierInfo.label}
+          </Text>
+        </View>
         <Pressable
           style={styles.favoriteBtn}
           onPress={onFavorite}
@@ -86,10 +93,12 @@ export function CoachCard({ coach, onPress, onFavorite, isFavorite }: Props) {
           </View>
         </View>
 
-        <Text style={styles.location}>
-          <Ionicons name="location-outline" size={12} color={C.textMuted} />{" "}
-          {coach.location}
-        </Text>
+        <View style={styles.locationRow}>
+          <Ionicons name="location-outline" size={12} color={C.textMuted} />
+          <Text style={styles.location}>{coach.location}</Text>
+          <Text style={styles.dot}>·</Text>
+          <Text style={styles.playing}>{tierInfo.description}</Text>
+        </View>
 
         <View style={styles.tags}>
           {coach.specialty.slice(0, 2).map((s) => (
@@ -100,11 +109,13 @@ export function CoachCard({ coach, onPress, onFavorite, isFavorite }: Props) {
         </View>
 
         <View style={styles.footer}>
-          <Text style={styles.price}>
-            {currencySymbol}
-            {coach.pricePerHour.toLocaleString()}
-            <Text style={styles.perHour}>/hr</Text>
-          </Text>
+          <View>
+            <Text style={styles.fromLabel}>from</Text>
+            <Text style={styles.price}>
+              {currencySymbol}{basePrice.toLocaleString()}
+              <Text style={styles.perHour}>/hr</Text>
+            </Text>
+          </View>
           <View style={styles.exp}>
             <MaterialCommunityIcons
               name="cricket"
@@ -138,6 +149,19 @@ const styles = StyleSheet.create({
     width: "100%",
     height: 160,
     backgroundColor: C.backgroundSecondary,
+  },
+  tierBadge: {
+    position: "absolute",
+    top: 10,
+    left: 10,
+    borderRadius: 8,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+  },
+  tierText: {
+    fontSize: 11,
+    fontFamily: "Inter_700Bold",
+    letterSpacing: 0.3,
   },
   favoriteBtn: {
     position: "absolute",
@@ -194,10 +218,24 @@ const styles = StyleSheet.create({
     fontFamily: "Inter_600SemiBold",
     color: C.gold,
   },
+  locationRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+  },
   location: {
     fontSize: 13,
     fontFamily: "Inter_400Regular",
     color: C.textMuted,
+  },
+  dot: {
+    fontSize: 13,
+    color: C.textMuted,
+  },
+  playing: {
+    fontSize: 12,
+    fontFamily: "Inter_500Medium",
+    color: C.textSecondary,
   },
   tags: {
     flexDirection: "row",
@@ -218,8 +256,13 @@ const styles = StyleSheet.create({
   footer: {
     flexDirection: "row",
     justifyContent: "space-between",
-    alignItems: "center",
+    alignItems: "flex-end",
     marginTop: 2,
+  },
+  fromLabel: {
+    fontSize: 10,
+    fontFamily: "Inter_400Regular",
+    color: C.textMuted,
   },
   price: {
     fontSize: 18,
