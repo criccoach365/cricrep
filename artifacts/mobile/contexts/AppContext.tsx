@@ -1,6 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import React, { createContext, useContext, useEffect, useState } from "react";
 import type { Tier } from "@/utils/pricing";
+import { useAuth } from "@/contexts/AuthContext";
 
 export type CoachSpecialty =
   | "Batting"
@@ -223,22 +224,32 @@ const MOCK_COACHES: Coach[] = [
   },
 ];
 
-const MOCK_USER: User = {
-  id: "u1",
-  name: "Alex Thompson",
-  email: "alex@example.com",
-  avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Alex",
-  country: "Australia",
-  totalSessions: 12,
-  memberSince: "2024",
-};
-
 export function AppProvider({ children }: { children: React.ReactNode }) {
+  const { user: authUser } = useAuth();
   const [coaches] = useState<Coach[]>(MOCK_COACHES);
   const [sessions, setSessions] = useState<Session[]>([]);
   const [favoriteCoachIds, setFavoriteCoachIds] = useState<string[]>([]);
   const [selectedCountry, setSelectedCountry] = useState<Country | "All">("All");
-  const user = MOCK_USER;
+
+  const user: User = authUser
+    ? {
+        id: authUser.id,
+        name: authUser.name,
+        email: authUser.email,
+        avatar: authUser.avatar,
+        country: authUser.country,
+        totalSessions: sessions.filter((s) => s.status === "completed").length,
+        memberSince: authUser.memberSince,
+      }
+    : {
+        id: "guest",
+        name: "Guest",
+        email: "",
+        avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Guest",
+        country: "Australia",
+        totalSessions: 0,
+        memberSince: "2024",
+      };
 
   useEffect(() => {
     loadData();
@@ -333,7 +344,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       (c) => c.country === country && c.isAvailable
     );
     if (available.length === 0) return null;
-    // Pick best rated in highest tier
     return available.sort((a, b) => {
       if (b.tier !== a.tier) return b.tier - a.tier;
       return b.rating - a.rating;

@@ -1,0 +1,192 @@
+1. Accounting System (Admin-Controlled)
+💳 Revenue Model
+Platform commission (e.g., 20%)
+Add-ons (video analysis, etc.)
+Cancellation fees (optional)
+📊 Core Accounting Entities
+Transactions Table
+transaction_id
+booking_id
+user_id
+coach_id
+total_amount
+platform_fee
+coach_payout
+payment_status (paid/refunded/failed)
+payment_method (UPI/card/etc.)
+timestamp
+💸 Payouts (Coach Earnings)
+payout_id
+coach_id
+total_earnings
+platform_commission
+net_payout
+payout_status (pending/processed)
+payout_date
+🧾 Accounting Features for Admin
+Dashboard View
+Total revenue (daily / weekly / monthly)
+Total payouts due
+Platform profit
+Refunds & failed payments
+Filters
+Country (India / Australia)
+Date range
+Coach / User
+Payment status
+📈 2. Reporting & Analytics (Deep Insights)
+📊 Platform-Level Reports
+Revenue Reports
+Revenue by day/week/month
+Revenue by country
+Revenue by coach tier
+Booking Reports
+Total bookings
+Peak booking times
+Cancellation rates
+User Reports
+Active users
+Repeat customers
+Top spenders
+🧠 Advanced Insights (Very Powerful)
+Most demanded coaching type (batting/bowling)
+High-demand locations
+Coach utilization rate
+👤 3. Coach Profile – Admin View (Detailed Analytics)
+
+When admin opens a coach profile:
+
+📊 Coach Performance Dashboard
+Earnings
+Total earnings
+Monthly earnings
+Pending payouts
+Bookings
+Total sessions completed
+Upcoming sessions
+Cancellation rate
+Ratings
+Average rating
+Review trends
+📈 Metrics
+Utilization % (booked hours vs available hours)
+Revenue per hour
+Growth trend (month-on-month)
+⚙️ Admin Actions
+Change tier (affects pricing)
+Suspend coach
+Adjust payout manually
+View all transactions linked to coach
+👥 4. User Profile – Admin View
+
+Admin should be able to search any user and see:
+
+👤 User Details
+Name, phone, email
+Location
+Signup date
+📅 Booking History
+All past & upcoming sessions
+Coach booked
+Session type
+Status
+💳 Payment History
+Total spent
+Payment methods used
+Refunds
+⚠️ Flags / Behaviour
+Frequent cancellations
+Disputes raised
+🏢 5. Admin & Employee Role System (RBAC)
+👑 Super Admin
+
+Full control:
+
+Accounting & reporting
+Approve/reject coaches
+Manage users & bookings
+Create admins/employees
+Access support system
+🧑‍💼 Admin
+
+(Similar to Super Admin but slightly restricted if needed)
+
+All operations
+Coach approvals
+Booking management
+Support tickets
+Can view financials
+👨‍💻 Employee (Restricted Role)
+Access:
+View users & coaches
+Manage bookings
+Handle support tickets
+NO Access:
+❌ Financial data
+❌ Reports
+❌ Payouts
+🔐 Permissions Table (Example)
+Feature	Super Admin	Admin	Employee
+Coach Approval	✅	✅	❌
+View Revenue	✅	✅	❌
+Payouts	✅	✅	❌
+User Management	✅	✅	✅
+Support Tickets	✅	✅	✅
+🎫 6. Customer Support System (Ticketing)
+🧾 Ticket Creation
+
+Users can raise tickets:
+
+Booking issue
+Payment issue
+Coach complaint
+General query
+🎯 Ticket Fields
+ticket_id
+user_id
+category
+description
+status
+priority
+assigned_to
+📊 Ticket Status Flow
+Open
+In Progress
+Waiting for User
+Resolved
+Closed
+🖥️ Admin/Employee Support Dashboard
+Views:
+All tickets
+My assigned tickets
+High priority tickets
+Actions:
+Assign ticket
+Respond to user
+Change status
+Add internal notes
+🔗 7. Integration Between Systems (Important)
+Everything is connected:
+Booking → Payment → Transaction → Payout
+Coach → Earnings → Reports
+User → Bookings → Payments → Tickets
+📊 8. Recommended Dashboards (UI Structure)
+Admin Home Dashboard
+Revenue summary
+Active bookings
+Pending coach approvals
+Open tickets
+Finance Dashboard
+Total earnings
+Payouts due
+Commission earned
+Operations Dashboard
+Active coaches
+Active users
+Booking trends
+🚀 9. Advanced Features (Future-Ready)
+📤 Export reports (CSV/Excel)
+📉 Refund management system
+🤖 Fraud detection (fake bookings)
+📊 Predictive demand analytics
+💬 In-app chat support
