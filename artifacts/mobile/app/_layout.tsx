@@ -13,6 +13,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { AppProvider } from "@/contexts/AppContext";
+import { OnboardingProvider } from "@/contexts/OnboardingContext";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -37,6 +38,29 @@ function RootLayoutNav() {
           headerShown: true,
           title: "Book Session",
           headerBackTitle: "Back",
+        }}
+      />
+      <Stack.Screen
+        name="coach-onboarding/index"
+        options={{
+          headerShown: false,
+          presentation: "modal",
+        }}
+      />
+      <Stack.Screen
+        name="admin/index"
+        options={{
+          headerShown: true,
+          title: "Admin",
+          headerBackTitle: "Profile",
+        }}
+      />
+      <Stack.Screen
+        name="admin/review/[id]"
+        options={{
+          headerShown: true,
+          title: "Review Application",
+          headerBackTitle: "Queue",
         }}
       />
     </Stack>
@@ -65,7 +89,9 @@ export default function RootLayout() {
         <QueryClientProvider client={queryClient}>
           <GestureHandlerRootView style={{ flex: 1 }}>
             <AppProvider>
-              <RootLayoutNav />
+              <OnboardingProvider>
+                <RootLayoutNav />
+              </OnboardingProvider>
             </AppProvider>
           </GestureHandlerRootView>
         </QueryClientProvider>

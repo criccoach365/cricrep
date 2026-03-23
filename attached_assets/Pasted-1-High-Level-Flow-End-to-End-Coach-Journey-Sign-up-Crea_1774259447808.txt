@@ -1,0 +1,167 @@
+1. High-Level Flow (End-to-End)
+Coach Journey
+Sign up
+Create profile
+Upload documents & photo
+Submit for review
+Admin reviews
+Approved → goes live
+Gets bookings
+Admin Journey
+View pending coaches
+Review profile + documents
+Approve / Reject / Request changes
+Assign tier (pricing control)
+Monitor performance
+👤 2. Coach Onboarding Flow (Step-by-Step UX)
+Step 1: Account Creation
+Mobile number (OTP verification)
+Email (optional but recommended)
+Password / social login
+Step 2: Basic Profile Info
+Full Name
+Date of Birth
+Gender
+Location (city + postcode)
+Languages spoken
+Step 3: Coaching Profile (Core Section)
+
+This is what users will see 👇
+
+Cricket Details
+Playing Role:
+Batsman / Bowler / All-rounder / Wicketkeeper
+Batting/Bowling style
+Years of experience
+Coaching Expertise
+Beginner / Intermediate / Advanced
+Special skills:
+Batting technique
+Fast bowling
+Spin bowling
+Fitness training
+Step 4: Experience & Credentials
+Highest level played:
+Club / District / State / International
+Certifications:
+Level 1 / Level 2 / Level 3
+Past teams / academies
+Achievements (text field)
+Step 5: Uploads (Very Important)
+Mandatory
+Profile photo (clear headshot)
+ID proof (for trust & compliance)
+Optional but powerful
+Certificates (PDF/images)
+Action videos (batting/bowling clips)
+Step 6: Availability Setup
+Days available (Mon–Sun)
+Time slots (e.g., 6–9 AM, 5–8 PM)
+Session types:
+1-on-1
+Group sessions
+Step 7: Location / Coaching Mode
+Coaching type:
+Ground-based
+Online coaching
+Home visits
+Service radius (e.g., 10 km)
+Step 8: Final Submission
+“Submit for Review” button
+Status = Pending Approval
+🛠️ 3. Admin Review Workflow (Backend)
+Admin Dashboard Sections
+1. Pending Coaches Queue
+List of all new applications
+Filters:
+Location (India / Australia)
+Experience level
+Submission date
+2. Coach Profile Review Screen
+
+Admin sees:
+
+Profile photo
+Personal details
+Coaching experience
+Certifications (view/download)
+Uploaded videos
+Availability
+3. Admin Actions
+✅ Approve
+Assign Tier (VERY IMPORTANT)
+Tier 1 → Tier 4 (controls pricing)
+Activate profile → visible to users
+❌ Reject
+Provide reason:
+“Insufficient documentation”
+“Invalid certification”
+🔁 Request Changes
+Send feedback:
+“Upload clearer certificate”
+“Add coaching experience”
+💰 4. Pricing Engine (Integrated in Approval)
+
+Admin assigns:
+
+Tier → auto pricing applied
+Country → pricing region applied
+
+Example:
+
+Tier 3 coach in India → ₹3000/hr
+Same tier in Australia → $130/hr
+
+👉 Coaches cannot edit pricing.
+
+⭐ 5. Post-Approval Coach Profile (User View)
+
+Once live, users see:
+
+Profile photo
+Name + rating
+Tier badge (optional display)
+Experience summary
+Skills (batting/bowling/etc.)
+Hourly price (auto-calculated)
+Available time slots
+“Book Now” button
+📅 6. Booking Flow (User Side)
+User selects coach
+Chooses:
+Date & time
+Session type (1-on-1 / group)
+Price shown (with multipliers if any)
+Payment (UPI/cards etc.)
+Booking confirmed
+🔐 7. Status Lifecycle (Important for Backend)
+
+Coach status:
+
+Draft → Not submitted
+Pending → Waiting for admin
+बदलाव Required → Needs update
+Approved → Live
+Rejected → Blocked
+🧱 8. Database Design (Simplified)
+Coach Table
+id
+name
+location
+experience_level
+certifications
+tier
+status
+Documents Table
+coach_id
+file_type (ID, certificate, video)
+file_url
+Availability Table
+coach_id
+day
+time_slot
+🚀 9. Advanced Features (Phase 2)
+⭐ Auto-tier upgrade (based on ratings)
+🔥 Surge pricing (high demand)
+🎯 AI-based coach recommendations
+📊 Admin analytics dashboard
