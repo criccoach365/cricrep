@@ -14,7 +14,10 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import colors from "@/constants/colors";
 import { useAdmin, type AdminRole } from "@/contexts/AdminContext";
+import { useAuth } from "@/contexts/AuthContext";
 import { useOnboarding } from "@/contexts/OnboardingContext";
+
+const ADMIN_EMAILS = ["raj@example.com"];
 
 const C = colors.light;
 
@@ -88,10 +91,26 @@ const NAV_TILES: NavTile[] = [
 
 export default function AdminHome() {
   const insets = useSafeAreaInsets();
+  const { user: authUser } = useAuth();
   const { adminRole, setAdminRole, permissions, transactions, payouts, tickets } = useAdmin();
   const { pendingApplications } = useOnboarding();
   const [showRolePicker, setShowRolePicker] = useState(false);
   const topPad = Platform.OS === "web" ? 67 : insets.top;
+
+  if (!ADMIN_EMAILS.includes(authUser?.email ?? "")) {
+    return (
+      <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.light.background }}>
+        <Ionicons name="lock-closed-outline" size={40} color={colors.light.textMuted} />
+        <Text style={{ marginTop: 12, fontSize: 16, fontFamily: "Inter_600SemiBold", color: colors.light.text }}>Access Restricted</Text>
+        <Text style={{ marginTop: 6, fontSize: 13, fontFamily: "Inter_400Regular", color: colors.light.textMuted, textAlign: "center", paddingHorizontal: 40 }}>
+          You don't have permission to view the admin panel.
+        </Text>
+        <Pressable style={{ marginTop: 20, paddingHorizontal: 20, paddingVertical: 10, backgroundColor: colors.light.primary, borderRadius: 10 }} onPress={() => router.replace("/(tabs)")}>
+          <Text style={{ color: "#fff", fontFamily: "Inter_600SemiBold", fontSize: 14 }}>Go Back</Text>
+        </Pressable>
+      </View>
+    );
+  }
 
   const rc = ROLE_CONFIG[adminRole];
 

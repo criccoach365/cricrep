@@ -30,7 +30,7 @@ const STATUS_CONFIG: Record<ApplicationStatus, { label: string; color: string; b
   draft: { label: "Draft", color: C.textMuted, bg: C.backgroundSecondary },
 };
 
-const IS_ADMIN = true;
+const ADMIN_EMAILS = ["raj@example.com"];
 
 export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
@@ -43,6 +43,7 @@ export default function ProfileScreen() {
   const topPad = Platform.OS === "web" ? 67 : insets.top;
 
   const appStatus = myApplication ? STATUS_CONFIG[myApplication.status] : null;
+  const IS_ADMIN = ADMIN_EMAILS.includes(authUser?.email ?? "");
 
   const handleSignOut = () => {
     Alert.alert(
@@ -56,6 +57,7 @@ export default function ProfileScreen() {
           onPress: async () => {
             Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
             await signOut();
+            router.replace("/(auth)/sign-in");
           },
         },
       ]
