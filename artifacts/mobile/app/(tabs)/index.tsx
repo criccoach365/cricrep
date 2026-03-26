@@ -63,8 +63,7 @@ export default function DiscoverScreen() {
 
   const handleInstantBook = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    const country = (selectedCountry === "All" ? user.country : selectedCountry) as Country;
-    const coach = instantBook(country);
+    const coach = instantBook("India");
     if (!coach) {
       Alert.alert("No Coaches Available", "No available coaches in your region right now. Try again soon!");
       return;
@@ -128,8 +127,7 @@ export default function DiscoverScreen() {
             <View>
               <Text style={styles.instantTitle}>Instant Book</Text>
               <Text style={styles.instantSub}>
-                Auto-match with the best available coach in{" "}
-                {selectedCountry === "All" ? user.country : selectedCountry}
+                Auto-match with the best available coach in India
               </Text>
             </View>
           </View>
@@ -192,7 +190,7 @@ export default function DiscoverScreen() {
         </ScrollView>
 
         {/* Top Rated Section */}
-        {searchQuery === "" && selectedSpecialty === "All" && selectedCountry === "All" && (
+        {searchQuery === "" && selectedSpecialty === "All" && (
           <View style={styles.section}>
             <View style={styles.sectionHeader}>
               <Ionicons name="star" size={16} color={C.gold} />
