@@ -17,7 +17,7 @@ import { CoachCard } from "@/components/CoachCard";
 import colors from "@/constants/colors";
 import { useApp } from "@/contexts/AppContext";
 import { TIERS } from "@/utils/pricing";
-import type { Coach, CoachSpecialty, Country } from "@/contexts/AppContext";
+import type { Coach, CoachSpecialty } from "@/contexts/AppContext";
 
 const C = colors.light;
 
@@ -28,14 +28,13 @@ const SPECIALTIES: CoachSpecialty[] = [
 
 export default function DiscoverScreen() {
   const insets = useSafeAreaInsets();
-  const { coaches, toggleFavorite, isFavorite, selectedCountry, setSelectedCountry, user, instantBook } = useApp();
+  const { coaches, toggleFavorite, isFavorite, user, instantBook } = useApp();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedSpecialty, setSelectedSpecialty] = useState<CoachSpecialty | "All">("All");
   const [showAvailableOnly, setShowAvailableOnly] = useState(false);
 
   const filteredCoaches = useMemo(() => {
     return coaches.filter((c) => {
-      const matchesCountry = selectedCountry === "All" || c.country === selectedCountry;
       const matchesSearch =
         searchQuery === "" ||
         c.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -43,9 +42,9 @@ export default function DiscoverScreen() {
       const matchesSpecialty =
         selectedSpecialty === "All" || c.specialty.includes(selectedSpecialty as CoachSpecialty);
       const matchesAvailability = !showAvailableOnly || c.isAvailable;
-      return matchesCountry && matchesSearch && matchesSpecialty && matchesAvailability;
+      return matchesSearch && matchesSpecialty && matchesAvailability;
     });
-  }, [coaches, selectedCountry, searchQuery, selectedSpecialty, showAvailableOnly]);
+  }, [coaches, searchQuery, selectedSpecialty, showAvailableOnly]);
 
   const topRated = useMemo(
     () => coaches.filter((c) => c.rating >= 4.8).sort((a, b) => b.rating - a.rating).slice(0, 4),
@@ -172,28 +171,6 @@ export default function DiscoverScreen() {
             </Pressable>
           )}
         </View>
-
-        {/* Country Filter */}
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.countryRow}
-        >
-          {COUNTRIES.map((country) => (
-            <Pressable
-              key={country}
-              style={[styles.countryChip, selectedCountry === country && styles.countryChipActive]}
-              onPress={() => { setSelectedCountry(country); Haptics.selectionAsync(); }}
-            >
-              {country !== "All" && (
-                <Text style={styles.countryFlag}>{country === "India" ? "🇮🇳" : "🇦🇺"}</Text>
-              )}
-              <Text style={[styles.countryChipText, selectedCountry === country && styles.countryChipTextActive]}>
-                {country}
-              </Text>
-            </Pressable>
-          ))}
-        </ScrollView>
 
         {/* Specialty Filter */}
         <ScrollView
