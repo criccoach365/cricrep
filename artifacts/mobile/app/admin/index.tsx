@@ -133,19 +133,40 @@ export default function AdminHome() {
         contentContainerStyle={{ paddingBottom: Platform.OS === "web" ? 60 : insets.bottom + 40 }}
       >
         {/* Header */}
-        <View style={[styles.header, { paddingTop: topPad + 12 }]}>
-          <View>
-            <Text style={styles.headerTitle}>Admin Dashboard</Text>
-            <Text style={styles.headerSub}>CricCoach Control Panel</Text>
+        <View style={[styles.headerWrap, { paddingTop: topPad + 8 }]}>
+          {/* Top nav row: back + find coach */}
+          <View style={styles.topNav}>
+            <Pressable
+              style={styles.backBtn}
+              onPress={() => { Haptics.selectionAsync(); router.replace("/(tabs)"); }}
+              hitSlop={8}
+            >
+              <Ionicons name="arrow-back" size={20} color={C.text} />
+              <Text style={styles.backBtnLabel}>App</Text>
+            </Pressable>
+            <Pressable
+              style={styles.findCoachBtn}
+              onPress={() => { Haptics.selectionAsync(); router.replace("/(tabs)"); }}
+            >
+              <Ionicons name="search-outline" size={16} color={C.primary} />
+              <Text style={styles.findCoachLabel}>Find a Coach</Text>
+            </Pressable>
           </View>
-          <Pressable
-            style={[styles.roleBadge, { backgroundColor: rc.bg }]}
-            onPress={() => { setShowRolePicker(!showRolePicker); Haptics.selectionAsync(); }}
-          >
-            <Ionicons name="shield-checkmark" size={14} color={rc.color} />
-            <Text style={[styles.roleBadgeText, { color: rc.color }]}>{rc.label}</Text>
-            <Ionicons name="chevron-down" size={12} color={rc.color} />
-          </Pressable>
+          {/* Title row */}
+          <View style={styles.header}>
+            <View>
+              <Text style={styles.headerTitle}>Admin Dashboard</Text>
+              <Text style={styles.headerSub}>CricCoach Control Panel</Text>
+            </View>
+            <Pressable
+              style={[styles.roleBadge, { backgroundColor: rc.bg }]}
+              onPress={() => { setShowRolePicker(!showRolePicker); Haptics.selectionAsync(); }}
+            >
+              <Ionicons name="shield-checkmark" size={14} color={rc.color} />
+              <Text style={[styles.roleBadgeText, { color: rc.color }]}>{rc.label}</Text>
+              <Ionicons name="chevron-down" size={12} color={rc.color} />
+            </Pressable>
+          </View>
         </View>
 
         {/* Role Picker */}
@@ -285,12 +306,45 @@ export default function AdminHome() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: C.background },
-  header: {
+  headerWrap: {
     paddingHorizontal: 20,
-    paddingBottom: 16,
+    paddingBottom: 4,
+  },
+  topNav: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 12,
+  },
+  backBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: C.backgroundCard,
+    borderRadius: 20,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderWidth: 1,
+    borderColor: C.border,
+  },
+  backBtnLabel: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: C.text },
+  findCoachBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: "#EDF7F1",
+    borderRadius: 20,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderWidth: 1,
+    borderColor: "#B6DEC8",
+  },
+  findCoachLabel: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: C.primary },
+  header: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "flex-end",
+    paddingBottom: 16,
   },
   headerTitle: { fontSize: 26, fontFamily: "Inter_700Bold", color: C.text },
   headerSub: { fontSize: 13, fontFamily: "Inter_400Regular", color: C.textMuted, marginTop: 2 },
