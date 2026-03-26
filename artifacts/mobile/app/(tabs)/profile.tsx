@@ -187,6 +187,25 @@ export default function ProfileScreen() {
         </View>
       )}
 
+      {/* Manage Availability — for coach-role users */}
+      {authUser?.role === "coach" && (
+        <Pressable
+          style={({ pressed }) => [styles.availBanner, pressed && { opacity: 0.9 }]}
+          onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.push("/coach-availability"); }}
+        >
+          <View style={styles.availBannerLeft}>
+            <View style={styles.availBannerIcon}>
+              <Ionicons name="calendar-outline" size={20} color={C.primary} />
+            </View>
+            <View>
+              <Text style={styles.availBannerTitle}>Manage Availability</Text>
+              <Text style={styles.availBannerSub}>Set which days & times you accept bookings</Text>
+            </View>
+          </View>
+          <Ionicons name="arrow-forward" size={16} color={C.primary} />
+        </Pressable>
+      )}
+
       {/* Become a Coach CTA */}
       {!myApplication && (
         <Pressable
@@ -404,6 +423,31 @@ const styles = StyleSheet.create({
   },
   adminBannerTitle: { fontSize: 15, fontFamily: "Inter_700Bold", color: "#fff" },
   adminBannerSub: { fontSize: 11, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.65)", marginTop: 1 },
+  availBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    backgroundColor: "#EDF7F1",
+    marginHorizontal: 20,
+    borderRadius: 14,
+    padding: 14,
+    marginBottom: 12,
+    borderWidth: 1.5,
+    borderColor: "#B6DEC8",
+  },
+  availBannerLeft: { flexDirection: "row", alignItems: "center", gap: 12, flex: 1 },
+  availBannerIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 10,
+    backgroundColor: "#fff",
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: "#B6DEC8",
+  },
+  availBannerTitle: { fontSize: 15, fontFamily: "Inter_700Bold", color: C.primary },
+  availBannerSub: { fontSize: 11, fontFamily: "Inter_400Regular", color: "#2E7D5A", marginTop: 1 },
   applicationCard: {
     marginHorizontal: 20,
     borderRadius: 14,

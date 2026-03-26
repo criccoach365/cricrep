@@ -17,6 +17,7 @@ import colors from "@/constants/colors";
 import { AdminProvider } from "@/contexts/AdminContext";
 import { AppProvider } from "@/contexts/AppContext";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
+import { AvailabilityProvider } from "@/contexts/AvailabilityContext";
 import { OnboardingProvider } from "@/contexts/OnboardingContext";
 
 SplashScreen.preventAutoHideAsync();
@@ -141,6 +142,10 @@ function RootLayoutNav() {
           headerBackTitle: "Profile",
         }}
       />
+      <Stack.Screen
+        name="coach-availability/index"
+        options={{ headerShown: false }}
+      />
     </Stack>
   );
 }
@@ -168,11 +173,13 @@ export default function RootLayout() {
           <GestureHandlerRootView style={{ flex: 1 }}>
             <AuthProvider>
               <AppProvider>
-                <OnboardingProvider>
-                  <AdminProvider>
-                    <RootLayoutNav />
-                  </AdminProvider>
-                </OnboardingProvider>
+                <AvailabilityProvider>
+                  <OnboardingProvider>
+                    <AdminProvider>
+                      <RootLayoutNav />
+                    </AdminProvider>
+                  </OnboardingProvider>
+                </AvailabilityProvider>
               </AppProvider>
             </AuthProvider>
           </GestureHandlerRootView>

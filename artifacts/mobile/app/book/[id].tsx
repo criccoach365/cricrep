@@ -21,6 +21,7 @@ import Animated, {
 import colors from "@/constants/colors";
 import { useApp } from "@/contexts/AppContext";
 import type { CoachSpecialty } from "@/contexts/AppContext";
+import { useAvailability } from "@/contexts/AvailabilityContext";
 import {
   TIERS,
   ADD_ONS,
@@ -74,6 +75,7 @@ function formatDateLabel(date: Date) {
 export default function BookingScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { coaches, bookSession } = useApp();
+  const { isDateAvailable, getSlotsForDate } = useAvailability();
   const insets = useSafeAreaInsets();
 
   const coach = coaches.find((c) => c.id === id);
@@ -270,22 +272,34 @@ export default function BookingScreen() {
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.datesRow}>
             {dates.map((date) => {
               const isSelected = selectedDate?.toDateString() === date.toDateString();
-              const dayName = date.toLocaleDateString("en-AU", { weekday: "short" });
+              const unavailable = !isDateAvailable(coach.id, date);
+              const dayName = date.toLocaleDateString("en-IN", { weekday: "short" });
               const dayNum = date.getDate();
-              const month = date.toLocaleDateString("en-AU", { month: "short" });
+              const month = date.toLocaleDateString("en-IN", { month: "short" });
               const isWeekend = date.getDay() === 0 || date.getDay() === 6;
               return (
                 <Pressable
                   key={date.toISOString()}
-                  style={[styles.dateCard, isSelected && styles.dateCardActive]}
-                  onPress={() => { setSelectedDate(date); Haptics.selectionAsync(); }}
+                  style={[
+                    styles.dateCard,
+                    isSelected && styles.dateCardActive,
+                    unavailable && styles.dateCardUnavailable,
+                  ]}
+                  onPress={() => {
+                    if (unavailable) return;
+                    setSelectedDate(date);
+                    setSelectedTime(null);
+                    Haptics.selectionAsync();
+                  }}
                 >
-                  <Text style={[styles.dateDayName, isSelected && styles.dateTextActive]}>{dayName}</Text>
-                  <Text style={[styles.dateDayNum, isSelected && styles.dateTextActive]}>{dayNum}</Text>
-                  <Text style={[styles.dateMonth, isSelected && styles.dateTextActiveMuted]}>{month}</Text>
-                  {isWeekend && (
+                  <Text style={[styles.dateDayName, isSelected && styles.dateTextActive, unavailable && styles.dateTextUnavailable]}>{dayName}</Text>
+                  <Text style={[styles.dateDayNum, isSelected && styles.dateTextActive, unavailable && styles.dateTextUnavailable]}>{dayNum}</Text>
+                  <Text style={[styles.dateMonth, isSelected && styles.dateTextActiveMuted, unavailable && styles.dateTextUnavailable]}>{month}</Text>
+                  {unavailable ? (
+                    <Ionicons name="close" size={10} color={C.border} />
+                  ) : isWeekend ? (
                     <View style={[styles.weekendDot, isSelected && styles.weekendDotActive]} />
-                  )}
+                  ) : null}
                 </Pressable>
               );
             })}
@@ -294,32 +308,56 @@ export default function BookingScreen() {
 
         {/* Time */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Select Time</Text>
-          <View style={styles.timesGrid}>
-            {TIME_SLOTS.map((time) => {
-              const isSelected = selectedTime === time;
-              const hour = parseInt(time.split(":")[0], 10);
-              const isPM = time.includes("PM");
-              const h24 = isPM && hour !== 12 ? hour + 12 : (!isPM && hour === 12 ? 0 : hour);
-              const isPeak = h24 >= 17 && h24 <= 20;
-              return (
-                <Pressable
-                  key={time}
-                  style={[styles.timeSlot, isSelected && styles.timeSlotActive, isPeak && !isSelected && styles.timeSlotPeak]}
-                  onPress={() => { setSelectedTime(time); Haptics.selectionAsync(); }}
-                >
-                  {isPeak && (
-                    <Ionicons name="flash" size={9} color={isSelected ? "#fff" : "#F59E0B"} />
-                  )}
-                  <Text style={[styles.timeText, isSelected && styles.timeTextActive]}>{time}</Text>
-                </Pressable>
-              );
-            })}
+          <View style={styles.sectionTitleRow}>
+            <Text style={styles.sectionTitle}>Select Time</Text>
+            {selectedDate && (
+              <View style={styles.availBadge}>
+                <Ionicons name="checkmark-circle" size={12} color={C.primary} />
+                <Text style={styles.availBadgeText}>
+                  {getSlotsForDate(coach.id, selectedDate).length} slots available
+                </Text>
+              </View>
+            )}
           </View>
-          <View style={styles.timeLegend}>
-            <Ionicons name="flash" size={11} color="#F59E0B" />
-            <Text style={styles.timeLegendText}>Peak hours (+20%)</Text>
-          </View>
+          {!selectedDate ? (
+            <View style={styles.noDateHint}>
+              <Ionicons name="calendar-outline" size={20} color={C.border} />
+              <Text style={styles.noDateHintText}>Pick a date above to see available times</Text>
+            </View>
+          ) : getSlotsForDate(coach.id, selectedDate).length === 0 ? (
+            <View style={styles.noDateHint}>
+              <Ionicons name="time-outline" size={20} color={C.border} />
+              <Text style={styles.noDateHintText}>No slots available on this day — try another date</Text>
+            </View>
+          ) : (
+            <>
+              <View style={styles.timesGrid}>
+                {getSlotsForDate(coach.id, selectedDate).map((time) => {
+                  const isSelected = selectedTime === time;
+                  const hour = parseInt(time.split(":")[0], 10);
+                  const isPM = time.includes("PM");
+                  const h24 = isPM && hour !== 12 ? hour + 12 : (!isPM && hour === 12 ? 0 : hour);
+                  const isPeak = h24 >= 17 && h24 <= 20;
+                  return (
+                    <Pressable
+                      key={time}
+                      style={[styles.timeSlot, isSelected && styles.timeSlotActive, isPeak && !isSelected && styles.timeSlotPeak]}
+                      onPress={() => { setSelectedTime(time); Haptics.selectionAsync(); }}
+                    >
+                      {isPeak && (
+                        <Ionicons name="flash" size={9} color={isSelected ? "#fff" : "#F59E0B"} />
+                      )}
+                      <Text style={[styles.timeText, isSelected && styles.timeTextActive]}>{time}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+              <View style={styles.timeLegend}>
+                <Ionicons name="flash" size={11} color="#F59E0B" />
+                <Text style={styles.timeLegendText}>Peak hours (+20%)</Text>
+              </View>
+            </>
+          )}
         </View>
 
         {/* Duration */}
@@ -668,6 +706,13 @@ const styles = StyleSheet.create({
     position: "relative",
   },
   dateCardActive: { backgroundColor: C.primary, borderColor: C.primary },
+  dateCardUnavailable: { opacity: 0.38, backgroundColor: C.backgroundSecondary },
+  dateTextUnavailable: { color: C.textMuted },
+  sectionTitleRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 4 },
+  availBadge: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: "#EDF7F1", borderRadius: 10, paddingHorizontal: 8, paddingVertical: 4 },
+  availBadgeText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: C.primary },
+  noDateHint: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 20, paddingHorizontal: 8, justifyContent: "center" },
+  noDateHintText: { fontSize: 14, fontFamily: "Inter_400Regular", color: C.textMuted, flex: 1, textAlign: "center" },
   dateDayName: { fontSize: 11, fontFamily: "Inter_500Medium", color: C.textMuted, textTransform: "uppercase" },
   dateDayNum: { fontSize: 22, fontFamily: "Inter_700Bold", color: C.text },
   dateMonth: { fontSize: 11, fontFamily: "Inter_400Regular", color: C.textMuted },
