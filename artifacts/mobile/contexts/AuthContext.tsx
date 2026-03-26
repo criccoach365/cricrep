@@ -66,8 +66,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const seedAndLoad = async () => {
     try {
       const existingUsers = await getStoredUsers();
-      if (existingUsers.length === 0) {
-        const demoUser: StoredUser = {
+      const existingIds = new Set(existingUsers.map((u) => u.id));
+      const seedUsers: StoredUser[] = [
+        {
           id: "u1",
           name: "Raj Sharma",
           email: "raj@example.com",
@@ -84,8 +85,83 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           notificationsEnabled: true,
           language: "English",
           role: "student",
-        };
-        await saveStoredUsers([demoUser]);
+        },
+        {
+          id: "seed_priya",
+          name: "Priya Nair",
+          email: "priya@example.com",
+          phone: "+91 90011 22334",
+          password: "test1234",
+          avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Priya",
+          country: "India",
+          city: "Bengaluru",
+          dateOfBirth: "2001-03-22",
+          gender: "Female",
+          bio: "Passionate about women's cricket. Looking to sharpen my bowling and fielding skills.",
+          memberSince: "Jan 2025",
+          preferredLocation: "M. Chinnaswamy Stadium",
+          notificationsEnabled: true,
+          language: "English",
+          role: "student",
+        },
+        {
+          id: "seed_arjun",
+          name: "Arjun Mehta",
+          email: "arjun@example.com",
+          phone: "+91 91234 56789",
+          password: "test1234",
+          avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Arjun",
+          country: "India",
+          city: "Delhi",
+          dateOfBirth: "1995-11-08",
+          gender: "Male",
+          bio: "Former district-level player, now coaching youth teams. Looking to upskill with certified coaches.",
+          memberSince: "Jun 2024",
+          preferredLocation: "Feroz Shah Kotla",
+          notificationsEnabled: false,
+          language: "English",
+          role: "student",
+        },
+        {
+          id: "seed_kavitha",
+          name: "Kavitha Reddy",
+          email: "kavitha@example.com",
+          phone: "+91 98880 11223",
+          password: "test1234",
+          avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Kavitha",
+          country: "India",
+          city: "Hyderabad",
+          dateOfBirth: "1992-07-14",
+          gender: "Female",
+          bio: "Corporate professional who loves weekend cricket. Want to learn proper technique from scratch.",
+          memberSince: "Nov 2024",
+          preferredLocation: "Rajiv Gandhi International Cricket Stadium",
+          notificationsEnabled: true,
+          language: "English",
+          role: "student",
+        },
+        {
+          id: "seed_coach_vikram",
+          name: "Vikram Patel",
+          email: "vikram@example.com",
+          phone: "+91 77001 99887",
+          password: "test1234",
+          avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Vikram",
+          country: "India",
+          city: "Ahmedabad",
+          dateOfBirth: "1987-05-30",
+          gender: "Male",
+          bio: "Ex-Ranji Trophy player with 10+ years of coaching experience. Specialised in batting and leadership.",
+          memberSince: "Feb 2024",
+          preferredLocation: "Narendra Modi Stadium",
+          notificationsEnabled: true,
+          language: "English",
+          role: "coach",
+        },
+      ];
+      const toAdd = seedUsers.filter((u) => !existingIds.has(u.id));
+      if (toAdd.length > 0) {
+        await saveStoredUsers([...existingUsers, ...toAdd]);
       }
       const sessionJson = await AsyncStorage.getItem(KEYS.session);
       if (sessionJson) {
