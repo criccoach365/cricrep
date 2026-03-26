@@ -63,7 +63,7 @@ export default function DiscoverScreen() {
 
   const handleInstantBook = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    const coach = instantBook("India");
+    const coach = instantBook();
     if (!coach) {
       Alert.alert("No Coaches Available", "No available coaches in your region right now. Try again soon!");
       return;
