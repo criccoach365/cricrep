@@ -20,6 +20,7 @@ export type UserProfile = {
   notificationsEnabled: boolean;
   language: string;
   role: UserRole;
+  coachId?: string;
 };
 
 type StoredUser = UserProfile & { password: string };
@@ -157,6 +158,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           notificationsEnabled: true,
           language: "English",
           role: "coach",
+          coachId: "c1",
         },
       ];
       const toAdd = seedUsers.filter((u) => !existingIds.has(u.id));

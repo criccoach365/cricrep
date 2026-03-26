@@ -14,6 +14,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import colors from "@/constants/colors";
 import { useApp } from "@/contexts/AppContext";
+import { useAuth } from "@/contexts/AuthContext";
 import {
   useAvailability,
   ALL_TIME_SLOTS,
@@ -23,6 +24,7 @@ import {
 } from "@/contexts/AvailabilityContext";
 
 const C = colors.light;
+const ADMIN_EMAILS = ["raj@example.com"];
 
 const DAY_LABELS: Record<Day, string> = {
   Mon: "Monday", Tue: "Tuesday", Wed: "Wednesday", Thu: "Thursday",
@@ -32,11 +34,16 @@ const DAY_LABELS: Record<Day, string> = {
 export default function CoachAvailabilityScreen() {
   const insets = useSafeAreaInsets();
   const { coaches } = useApp();
+  const { user: authUser } = useAuth();
   const { getSchedule, saveSchedule } = useAvailability();
 
-  const [selectedCoachId, setSelectedCoachId] = useState(coaches[0]?.id ?? "c1");
+  const isAdmin = ADMIN_EMAILS.includes(authUser?.email ?? "");
+  const isCoach = authUser?.role === "coach" && !isAdmin;
+  const myCoachId = authUser?.coachId ?? coaches[0]?.id ?? "c1";
+
+  const [selectedCoachId, setSelectedCoachId] = useState(isCoach ? myCoachId : coaches[0]?.id ?? "c1");
   const [selectedDay, setSelectedDay] = useState<Day>("Mon");
-  const [schedule, setSchedule] = useState<WeeklySchedule>(() => getSchedule(selectedCoachId));
+  const [schedule, setSchedule] = useState<WeeklySchedule>(() => getSchedule(isCoach ? myCoachId : coaches[0]?.id ?? "c1"));
   const [isSaving, setIsSaving] = useState(false);
   const topPad = Platform.OS === "web" ? 60 : insets.top;
 
@@ -111,32 +118,54 @@ export default function CoachAvailabilityScreen() {
         <View style={styles.infoBanner}>
           <Ionicons name="information-circle-outline" size={16} color="#0284C7" />
           <Text style={styles.infoBannerText}>
-            Students can only book the time slots you mark as available. Unavailable days are hidden from booking.
+            {isCoach
+              ? "Students can only book the time slots you mark as available. Unavailable days are hidden from the booking screen."
+              : "Manage any coach's weekly availability. Changes take effect immediately for student booking."}
           </Text>
         </View>
 
-        {/* Coach Selector */}
-        <Text style={styles.sectionLabel}>Select Coach</Text>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.coachRow}
-        >
-          {coaches.map((coach) => {
-            const active = coach.id === selectedCoachId;
-            return (
-              <Pressable
-                key={coach.id}
-                style={[styles.coachChip, active && styles.coachChipActive]}
-                onPress={() => { setSelectedCoachId(coach.id); Haptics.selectionAsync(); }}
-              >
-                <Text style={[styles.coachChipText, active && styles.coachChipTextActive]} numberOfLines={1}>
-                  {coach.name.split(" ")[0]}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
+        {/* Coach Selector — admin only */}
+        {isAdmin ? (
+          <>
+            <Text style={styles.sectionLabel}>Select Coach</Text>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.coachRow}
+            >
+              {coaches.map((coach) => {
+                const active = coach.id === selectedCoachId;
+                return (
+                  <Pressable
+                    key={coach.id}
+                    style={[styles.coachChip, active && styles.coachChipActive]}
+                    onPress={() => { setSelectedCoachId(coach.id); Haptics.selectionAsync(); }}
+                  >
+                    <Text style={[styles.coachChipText, active && styles.coachChipTextActive]} numberOfLines={1}>
+                      {coach.name.split(" ")[0]}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          </>
+        ) : (
+          /* Coach sees only their own name + a locked badge */
+          <View style={styles.myCoachBanner}>
+            <View style={styles.myCoachLeft}>
+              <View style={styles.myCoachAvatar}>
+                <Ionicons name="person" size={18} color={C.primary} />
+              </View>
+              <View>
+                <Text style={styles.myCoachName}>{authUser?.name ?? "My Schedule"}</Text>
+                <Text style={styles.myCoachSub}>Your personal availability</Text>
+              </View>
+            </View>
+            <View style={styles.myCoachLock}>
+              <Ionicons name="lock-closed" size={13} color={C.textMuted} />
+            </View>
+          </View>
+        )}
 
         {/* Day Tabs */}
         <Text style={styles.sectionLabel}>Select Day</Text>
@@ -330,6 +359,23 @@ const styles = StyleSheet.create({
   coachChipActive: { backgroundColor: C.primary, borderColor: C.primary },
   coachChipText: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: C.text },
   coachChipTextActive: { color: "#fff" },
+  myCoachBanner: {
+    flexDirection: "row", alignItems: "center", justifyContent: "space-between",
+    marginHorizontal: 20, marginBottom: 24, backgroundColor: "#EDF7F1",
+    borderRadius: 14, padding: 14, borderWidth: 1.5, borderColor: "#B6DEC8",
+  },
+  myCoachLeft: { flexDirection: "row", alignItems: "center", gap: 12 },
+  myCoachAvatar: {
+    width: 40, height: 40, borderRadius: 20,
+    backgroundColor: "#fff", alignItems: "center", justifyContent: "center",
+    borderWidth: 1.5, borderColor: "#B6DEC8",
+  },
+  myCoachName: { fontSize: 15, fontFamily: "Inter_700Bold", color: C.primary },
+  myCoachSub: { fontSize: 12, fontFamily: "Inter_400Regular", color: "#2E7D5A", marginTop: 1 },
+  myCoachLock: {
+    width: 28, height: 28, borderRadius: 8, backgroundColor: "#fff",
+    alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "#B6DEC8",
+  },
   dayTabsRow: { paddingHorizontal: 20, gap: 8, marginBottom: 16 },
   dayTab: {
     alignItems: "center", paddingHorizontal: 14, paddingVertical: 10,
